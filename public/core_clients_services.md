@@ -38,6 +38,67 @@ Here is the list of the core clients services:
 
 ##
 
+<a id="timing-config"></a>
+# **Timing Config**
+
+### **Purpose**
+
+The Timing Config centralizes component-level timeout, periodic interval, and execution cycle settings in a single mandatory `"TIMING"` block inside each component's JSON configuration. Rather than scattering raw numeric durations across every service, services bind their timing parameters to standardized symbolic names (for example, `CYCLE_INTERVAL` or `EXPIRABLE_CONTROL_TIMEOUT`). This keeps timing relationships consistent across a component and allows system-wide tuning (such as scaling timeouts or cycle rates for simulation, debugging, or mission-critical operation) from one place, while still permitting per-service numeric overrides when needed.
+
+### **Pre-defined Timing Symbols**
+
+Every component `"TIMING"` block defines the following 10 symbolic timing parameters (values in seconds):
+
+| Symbol | Default (s) | Purpose |
+| :---- | :---- | :---- |
+| `CRITICAL_EXPIRABLE_TIMEOUT` | `0.5` | Timeout for critical expirable state or connections (e.g., Node Manager / Message Transport readiness). |
+| `EXPIRABLE_CONTROL_TIMEOUT` | `2.0` | Timeout for expirable control authority leases. |
+| `EXPIRABLE_TIMEOUT` | `5.0` | Standard timeout for expirable data, registrations, and requests. |
+| `NON_CRITICAL_EXPIRABLE_TIMEOUT` | `10.0` | Timeout for non-critical expirable data or status. |
+| `CRITICAL_EXPIRABLE_INTERVAL` | `0.1` | Periodic query, publish, or heartbeat interval for critical expirable items. |
+| `EXPIRABLE_CONTROL_INTERVAL` | `0.5` | Periodic set or query interval for expirable control leases. |
+| `EXPIRABLE_INTERVAL` | `2.0` | Standard periodic query, publish, or set interval for expirable items. |
+| `NON_CRITICAL_EXPIRABLE_INTERVAL` | `4.0` | Periodic query or publish interval for non-critical expirable items. |
+| `CYCLE_INTERVAL` | `0.1` | Standard component and service execution cycle interval. |
+| `SAFETY_CYCLE_INTERVAL` | `0.01` | High-rate execution cycle interval for safety-critical or mission-critical components and services. |
+
+### **How Timing Config is Applied**
+
+1. **Mandatory Component `"TIMING"` Block:** Every component configuration JSON must include a `"TIMING"` object at the component level. During `CompBase::SetParams()`, the component loads `"TIMING"` into `TimingConfig` (logging an error and falling back to default values if `"TIMING"` is missing).
+2. **Component Cycle Interval:** `CompBase::SetParams()` updates the component's own execution cycle interval using `SAFETY_CYCLE_INTERVAL` when the component type is `MISSION_CRITICAL`, and `CYCLE_INTERVAL` otherwise.
+3. **Propagation to Services:** `CompBase::SetParams()` distributes the loaded `TimingConfig` to every service on the component before calling each service's `SetParams()`.
+4. **Service Resolution & Serialization:**
+   - Each service timing parameter defaults to a pre-defined symbol (documented in each service's **Parameters** section, e.g., `default=CYCLE_INTERVAL`).
+   - In a service's JSON configuration, a timing parameter may be **omitted** (resolves to its default symbol in `"TIMING"`), **bound to a symbol** (e.g., `"CYCLEINTERVAL": "SAFETY_CYCLE_INTERVAL"`), or **overridden numerically** in seconds (e.g., `"CYCLEINTERVAL": 0.05`).
+   - Services store resolved numeric values internally (`double` or `UliDuration_t`), while `GetParams()` preserves symbolic bindings (or emits the numeric override if a literal number was configured).
+
+Example component configuration:
+
+```json
+{
+  "my_comp": {
+    "TIMING": {
+      "CRITICAL_EXPIRABLE_TIMEOUT": 0.5,
+      "EXPIRABLE_CONTROL_TIMEOUT": 2.0,
+      "EXPIRABLE_TIMEOUT": 5.0,
+      "NON_CRITICAL_EXPIRABLE_TIMEOUT": 10.0,
+      "CRITICAL_EXPIRABLE_INTERVAL": 0.1,
+      "EXPIRABLE_CONTROL_INTERVAL": 0.5,
+      "EXPIRABLE_INTERVAL": 2.0,
+      "NON_CRITICAL_EXPIRABLE_INTERVAL": 4.0,
+      "CYCLE_INTERVAL": 0.1,
+      "SAFETY_CYCLE_INTERVAL": 0.01
+    },
+    "my_service": {
+      "CYCLEINTERVAL": "SAFETY_CYCLE_INTERVAL",
+      "DATATIMEOUT": 3.0
+    }
+  }
+}
+```
+
+##
+
 <a id="dashboard"></a><a id="dash-board"></a>
 # **Dashboard** [⬆️](#service-summary "Service Summary")
 
@@ -104,25 +165,25 @@ Inherit from: none
 
 ### **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) QUERYIDENTIFICATIONINTERVAL	double, time interval in seconds to globally broadcast Query Identification messages to discover subsystems, default=10.0.
+2) QUERYIDENTIFICATIONINTERVAL	double, time interval in seconds to globally broadcast Query Identification messages to discover subsystems, default=NON_CRITICAL_EXPIRABLE_INTERVAL.
 
-3) IDENTIFICATIONCHECKINTERVAL	double, time interval in seconds to check whether discovered subsystem identifications in CoreClientsDBDataStore have expired, default=10.0.
+3) IDENTIFICATIONCHECKINTERVAL	double, time interval in seconds to check whether discovered subsystem identifications in CoreClientsDBDataStore have expired, default=NON_CRITICAL_EXPIRABLE_INTERVAL.
 
-4) DATACHECKINTERVAL	double, time interval in seconds to check whether subsystem services, resources, and agents in CoreClientsDBDataStore have expired, default=5.0.  
+4) DATACHECKINTERVAL	double, time interval in seconds to check whether subsystem services, resources, and agents in CoreClientsDBDataStore have expired, default=EXPIRABLE_INTERVAL.  
      
-5) QUERYSTATUSINTERVAL	double, time interval in seconds to send Query Subsystem Control Status, Query Subsystem Health, and Query Subsystem Status Details messages, default=1.0.  
+5) QUERYSTATUSINTERVAL	double, time interval in seconds to send Query Subsystem Control Status, Query Subsystem Health, and Query Subsystem Status Details messages, default=EXPIRABLE_INTERVAL.  
      
-6) QUERYCONTEXTINTERVAL	double, time interval in seconds to send Query Subsystem Health Context messages to StatusMonitor services, default=3.0.  
+6) QUERYCONTEXTINTERVAL	double, time interval in seconds to send Query Subsystem Health Context messages to StatusMonitor services, default=NON_CRITICAL_EXPIRABLE_INTERVAL.  
      
-7) STATUSTIMEOUT	double, timeout in seconds for not receiving subsystem control status, health, and status details updates, default=5.0.  
+7) STATUSTIMEOUT	double, timeout in seconds for not receiving subsystem control status, health, and status details updates, default=EXPIRABLE_TIMEOUT.  
      
-8) CONTEXTTIMEOUT	double, timeout in seconds for not receiving subsystem health context updates, default=10.0.  
+8) CONTEXTTIMEOUT	double, timeout in seconds for not receiving subsystem health context updates, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.  
      
-9) STATUSCHECKINTERVAL	double, time interval in seconds to check whether subsystem control status, health, or status details in CoreClientsDBDataStore have expired, default=5.0.  
+9) STATUSCHECKINTERVAL	double, time interval in seconds to check whether subsystem control status, health, or status details in CoreClientsDBDataStore have expired, default=EXPIRABLE_INTERVAL.  
      
-10) CONTEXTCHECKINTERVAL	double, time interval in seconds to check whether subsystem health contexts in CoreClientsDBDataStore have expired, default=10.0.  
+10) CONTEXTCHECKINTERVAL	double, time interval in seconds to check whether subsystem health contexts in CoreClientsDBDataStore have expired, default=NON_CRITICAL_EXPIRABLE_INTERVAL.  
      
 11) CERTIFICATE	string, certificate sent in Query Identification messages to discover subsystems, default="unclassified".
 
@@ -182,13 +243,13 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) QUERYIDENTIFICATIONINTERVAL	double, time interval in seconds to send Query Identification messages to the selected subsystem's Discovery service, default=2.0.  
+2) QUERYIDENTIFICATIONINTERVAL	double, time interval in seconds to send Query Identification messages to the selected subsystem's Discovery service, default=NON_CRITICAL_EXPIRABLE_INTERVAL.  
      
-3) QUERYSERVICESINTERVAL	double, time interval in seconds to send Query Subsystem Services messages to the selected subsystem's Discovery service, default=2.0.
+3) QUERYSERVICESINTERVAL	double, time interval in seconds to send Query Subsystem Services messages to the selected subsystem's Discovery service, default=NON_CRITICAL_EXPIRABLE_INTERVAL.
 
-4) QUERYRESOURCESINTERVAL	double, time interval in seconds to send Query Subsystem Resources messages to the selected subsystem's Resource Discovery service, default=2.0.  
+4) QUERYRESOURCESINTERVAL	double, time interval in seconds to send Query Subsystem Resources messages to the selected subsystem's Resource Discovery service, default=NON_CRITICAL_EXPIRABLE_INTERVAL.  
    
 
 ## **Override Functions**
@@ -251,11 +312,11 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) QUERYAGENTSINTERVAL	double, time interval in seconds to send Query Agents messages to the AgentDiscovery service, default=5.0.
+2) QUERYAGENTSINTERVAL	double, time interval in seconds to send Query Agents messages to the AgentDiscovery service, default=NON_CRITICAL_EXPIRABLE_INTERVAL.
 
-3) QUERYAGENTSTATUSINTERVAL	double, time interval in seconds to send Query Agent Status messages to discovered agents, default=1.0.
+3) QUERYAGENTSTATUSINTERVAL	double, time interval in seconds to send Query Agent Status messages to discovered agents, default=EXPIRABLE_INTERVAL.
 
 ##
 
@@ -309,9 +370,9 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) QUERYINTERVAL	double, time interval in seconds to send Query Available Data Topics and Query Schemas messages to the DataTopicDiscovery service, default=5.0.
+2) QUERYINTERVAL	double, time interval in seconds to send Query Available Data Topics and Query Schemas messages to the DataTopicDiscovery service, default=NON_CRITICAL_EXPIRABLE_INTERVAL.
 
 ## **Override Functions**
 
@@ -375,9 +436,9 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) QUERYINTERVAL	double, time interval in seconds to send Query Transform Reporters messages to the TransformReporterDiscovery service, default=5.0.
+2) QUERYINTERVAL	double, time interval in seconds to send Query Transform Reporters messages to the TransformReporterDiscovery service, default=NON_CRITICAL_EXPIRABLE_INTERVAL.
 
 ##
 
@@ -433,11 +494,11 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.
 
 2) DESCRIPTOR	string, descriptor of the component application sent in Request Subsystem Access messages, default="SubsystemAccessClient".  
      
-3) REQUESTINTERVAL	double, time interval in seconds to send Request Subsystem Access messages to the SubsystemAccess service, default=1.0.  
+3) REQUESTINTERVAL	double, time interval in seconds to send Request Subsystem Access messages to the SubsystemAccess service, default=EXPIRABLE_INTERVAL.  
      
 4) CERTIFICATE	string, certificate sent in Request Subsystem Access messages to gain subsystem access, default="unclassified".  
    
@@ -508,13 +569,13 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.
 
 2) DESCRIPTOR	string, descriptor of the component application sent when requesting subsystem control, default="SubsystemControlClient".  
      
-3) REQUESTINTERVAL	double, time interval in seconds to send Request Subsystem Control, Release Subsystem Control, or Request Handover messages, default=0.2.  
+3) REQUESTINTERVAL	double, time interval in seconds to send Request Subsystem Control, Release Subsystem Control, or Request Handover messages, default=EXPIRABLE_CONTROL_INTERVAL.  
      
-4) QUERYSTATUSINTERVAL	double, time interval in seconds to send Query Subsystem Control Status messages to the SubsystemControl service, default=5.0.  
+4) QUERYSTATUSINTERVAL	double, time interval in seconds to send Query Subsystem Control Status messages to the SubsystemControl service, default=EXPIRABLE_INTERVAL.  
      
 5) CERTIFICATE	string, certificate sent in Request Subsystem Control and Request Handover messages, default="uli".  
      
@@ -594,15 +655,15 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.02.
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=SAFETY_CYCLE_INTERVAL.
 
-2) CRITICALMESSAGEINTERVAL	double, time interval in seconds to send Set Estop messages to the Safety service, default=0.02.  
+2) CRITICALMESSAGEINTERVAL	double, time interval in seconds to send Set Estop messages to the Safety service, default=CRITICAL_EXPIRABLE_INTERVAL.  
      
-3) MESSAGEINTERVAL	double, time interval in seconds to send Request Control or Query Control messages to the Safety component, default=0.1.  
+3) MESSAGEINTERVAL	double, time interval in seconds to send Request Control or Query Control messages to the Safety component, default=CRITICAL_EXPIRABLE_INTERVAL.  
      
 4) AUTHORITYCODE	uint8, authority code used to gain control of the Safety component, default=210.  
      
-5) CHECKSUBSYSTEMCONTROL	double, time interval in seconds to check whether this client has subsystem control, default=0.5.
+5) CHECKSUBSYSTEMCONTROL	double, time interval in seconds to check whether this client has subsystem control, default=EXPIRABLE_CONTROL_INTERVAL.
 
 ## **Override Functions**
 
@@ -668,11 +729,11 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.
 
-2) REQUESTINTERVAL	double, time interval in seconds to send Request Control or Release Control messages, default=0.2.  
+2) REQUESTINTERVAL	double, time interval in seconds to send Request Control or Release Control messages, default=EXPIRABLE_CONTROL_INTERVAL.  
      
-3) QUERYINTERVAL	double, time interval in seconds to send Query Control messages, default=0.5.  
+3) QUERYINTERVAL	double, time interval in seconds to send Query Control messages, default=EXPIRABLE_CONTROL_INTERVAL.  
      
 4) SERVERCOMPTYPE	string, type of target component service to control \["UNKNOWN" | "AGENT" | "RESOURCE" | "SUBSYSTEM\_STATE" | "OTHERS"\], used to resolve the target component address and update control status in CoreClientsDataStore, default="UNKNOWN".
 
@@ -755,11 +816,11 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.
 
-2) GOINTERVAL	double, time interval in seconds to send Go messages to keep the target component's Management service in the READY state, default=0.2.  
+2) GOINTERVAL	double, time interval in seconds to send Go messages to keep the target component's Management service in the READY state, default=EXPIRABLE_CONTROL_INTERVAL.  
      
-3) QUERYINTERVAL	double, time interval in seconds to send Query Management State messages to the target component, default=0.5.  
+3) QUERYINTERVAL	double, time interval in seconds to send Query Management State messages to the target component, default=EXPIRABLE_CONTROL_INTERVAL.  
      
 4) SERVERCOMPTYPE	string, type of target component service \["UNKNOWN" | "AGENT" | "RESOURCE" | "SUBSYSTEM\_STATE" | "OTHERS"\], used to resolve the target component address and update management state in CoreClientsDataStore, default="UNKNOWN".
 
@@ -855,11 +916,11 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) SETINTERVAL	double, time interval in seconds to send Set Subsystem State messages (OPERATIONAL, RESET, SHUTDOWN, RENDER\_USELESS) to the SubsystemState service, default=0.5.
+2) SETINTERVAL	double, time interval in seconds to send Set Subsystem State messages (OPERATIONAL, RESET, SHUTDOWN, RENDER\_USELESS) to the SubsystemState service, default=EXPIRABLE_CONTROL_INTERVAL.
 
-3) QUERYINTERVAL	double, time interval in seconds to send Query Subsystem State messages to the SubsystemState service, default=2.0.  
+3) QUERYINTERVAL	double, time interval in seconds to send Query Subsystem State messages to the SubsystemState service, default=EXPIRABLE_INTERVAL.  
    
 
 ## **Override Functions**
@@ -921,11 +982,11 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.
 
-2) SETINTERVAL	double, time interval in seconds to send Set Operating Mode messages to the SubsystemOperatingMode service, default=1.0.  
+2) SETINTERVAL	double, time interval in seconds to send Set Operating Mode messages to the SubsystemOperatingMode service, default=EXPIRABLE_INTERVAL.  
      
-3) QUERYINTERVAL	double, time interval in seconds to send Query Operating Mode messages to the SubsystemOperatingMode service, default=2.0.  
+3) QUERYINTERVAL	double, time interval in seconds to send Query Operating Mode messages to the SubsystemOperatingMode service, default=EXPIRABLE_INTERVAL.  
    
 
 ## **Override Functions**
@@ -1000,15 +1061,15 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.
 
-2) REQUESTINTERVAL	double, time interval in seconds to send Request Agent messages when in the REQUEST running state, default=0.2.  
+2) REQUESTINTERVAL	double, time interval in seconds to send Request Agent messages when in the REQUEST running state, default=EXPIRABLE_CONTROL_INTERVAL.  
      
-3) CONTROLINTERVAL	double, time interval in seconds to send Set Agent Control messages when in the CONTROL running state, default=0.2.
+3) CONTROLINTERVAL	double, time interval in seconds to send Set Agent Control messages when in the CONTROL running state, default=CRITICAL_EXPIRABLE_INTERVAL.
 
-4) CHECKTIMEOUTINTERVAL	double, time interval in seconds to check whether the running agent has timed out, default=0.2.  
+4) CHECKTIMEOUTINTERVAL	double, time interval in seconds to check whether the running agent has timed out, default=EXPIRABLE_CONTROL_INTERVAL.  
      
-5) QUERYINTERVAL	double, time interval in seconds to send Query Agent Capabilities and Query Agent Status messages to the target agent, default=2.0.  
+5) QUERYINTERVAL	double, time interval in seconds to send Query Agent Capabilities and Query Agent Status messages to the target agent, default=EXPIRABLE_INTERVAL.  
    
 ## **Override Functions** 
 
@@ -1088,7 +1149,7 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.
 
 ## **Get Data** {#get-data-2}
 
@@ -1223,7 +1284,7 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.
 
 ## **Get Data**   
 
@@ -1441,13 +1502,13 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) QUERYINTERVAL	double, time interval in seconds to send Query Subsystem Services to the Subsystem Manager for resolving the DataStore service address, default=2.0.  
+2) QUERYINTERVAL	double, time interval in seconds to send Query Subsystem Services to the Subsystem Manager for resolving the DataStore service address, default=EXPIRABLE_INTERVAL.  
      
-3) QUERYDATASTOREINTERVAL	double, time interval in seconds to send Query Subsystem Services, Query Subsystem Resources, Query State Client, Query Access Client, and Query Control Client messages to the DataStore service, default=1.0.  
+3) QUERYDATASTOREINTERVAL	double, time interval in seconds to send Query Subsystem Services, Query Subsystem Resources, Query State Client, Query Access Client, and Query Control Client messages to the DataStore service, default=EXPIRABLE_INTERVAL.  
      
-4) SETDATASTOREINTERVAL	double, time interval in seconds to send Set Data Topic Clients messages to the DataStore service, default=1.0.  
+4) SETDATASTOREINTERVAL	double, time interval in seconds to send Set Data Topic Clients messages to the DataStore service, default=EXPIRABLE_INTERVAL.  
    
 ## 
 
@@ -1498,17 +1559,17 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
 2) SERVICEINDEX	int, index into the CompDataTopicRecList in CoreClientsDataStore identifying which DataTopic service this client attaches to (-1 means no service attached), default=-1.  
      
 3) CONNECTRETRYWAIT	double, time in seconds to wait before retrying a TCP stream connection to the DataTopic stream server, default=2.0.  
      
-4) SUBSCRIBEINTERVAL	double, time interval in seconds to send Subscribe Data Topics messages to the DataTopic service, default=5.0.  
+4) SUBSCRIBEINTERVAL	double, time interval in seconds to send Subscribe Data Topics messages to the DataTopic service, default=EXPIRABLE_INTERVAL.  
      
-5) KEEPALIVEINTERVAL	double, time interval in seconds to send keep-alive messages over the TCP data topic stream connection, default=5.0.  
+5) KEEPALIVEINTERVAL	double, time interval in seconds to send keep-alive messages over the TCP data topic stream connection, default=EXPIRABLE_INTERVAL.  
      
-6) CHECKINTERVAL	double, time interval in seconds to check whether the target DataTopic service and TCP stream connection are available, default=2.0.  
+6) CHECKINTERVAL	double, time interval in seconds to check whether the target DataTopic service and TCP stream connection are available, default=EXPIRABLE_INTERVAL.  
    
 
 ## **Override Functions**
@@ -1605,13 +1666,13 @@ Inherit from: none
 
 ## **Parameters** 
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.
 
-2) REGISTERINTERVAL	double, time interval in seconds to send Register Transform Query messages to TransformReporter services for active transform definitions, default=2.0.  
+2) REGISTERINTERVAL	double, time interval in seconds to send Register Transform Query messages to TransformReporter services for active transform definitions, default=NON_CRITICAL_EXPIRABLE_INTERVAL.  
      
-3) DATATIMEOUT	double, timeout in seconds for expiring received frame transforms in the client's transform tree when Report Transform updates are not received, default=0.5.  
+3) DATATIMEOUT	double, timeout in seconds for expiring received frame transforms in the client's transform tree when Report Transform updates are not received, default=CRITICAL_EXPIRABLE_TIMEOUT.  
      
-4) DEFTIMEOUT	double, timeout in seconds for expiring transform query definitions (ExpirableTransformDefRec\_t) set via SetData("transformdefs"), default=30.0.
+4) DEFTIMEOUT	double, timeout in seconds for expiring transform query definitions (ExpirableTransformDefRec\_t) set via SetData("transformdefs"), default=NON_CRITICAL_EXPIRABLE_TIMEOUT.
 
 ## **Override Functions**
 

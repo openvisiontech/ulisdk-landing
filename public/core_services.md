@@ -51,6 +51,67 @@ Here is the list of the core services:
 
 ##
 
+<a id="timing-config"></a>
+# **Timing Config**
+
+### **Purpose**
+
+The Timing Config centralizes component-level timeout, periodic interval, and execution cycle settings in a single mandatory `"TIMING"` block inside each component's JSON configuration. Rather than scattering raw numeric durations across every service, services bind their timing parameters to standardized symbolic names (for example, `CYCLE_INTERVAL` or `EXPIRABLE_CONTROL_TIMEOUT`). This keeps timing relationships consistent across a component and allows system-wide tuning (such as scaling timeouts or cycle rates for simulation, debugging, or mission-critical operation) from one place, while still permitting per-service numeric overrides when needed.
+
+### **Pre-defined Timing Symbols**
+
+Every component `"TIMING"` block defines the following 10 symbolic timing parameters (values in seconds):
+
+| Symbol | Default (s) | Purpose |
+| :---- | :---- | :---- |
+| `CRITICAL_EXPIRABLE_TIMEOUT` | `0.5` | Timeout for critical expirable state or connections (e.g., Node Manager / Message Transport readiness). |
+| `EXPIRABLE_CONTROL_TIMEOUT` | `2.0` | Timeout for expirable control authority leases. |
+| `EXPIRABLE_TIMEOUT` | `5.0` | Standard timeout for expirable data, registrations, and requests. |
+| `NON_CRITICAL_EXPIRABLE_TIMEOUT` | `10.0` | Timeout for non-critical expirable data or status. |
+| `CRITICAL_EXPIRABLE_INTERVAL` | `0.1` | Periodic query, publish, or heartbeat interval for critical expirable items. |
+| `EXPIRABLE_CONTROL_INTERVAL` | `0.5` | Periodic set or query interval for expirable control leases. |
+| `EXPIRABLE_INTERVAL` | `2.0` | Standard periodic query, publish, or set interval for expirable items. |
+| `NON_CRITICAL_EXPIRABLE_INTERVAL` | `4.0` | Periodic query or publish interval for non-critical expirable items. |
+| `CYCLE_INTERVAL` | `0.1` | Standard component and service execution cycle interval. |
+| `SAFETY_CYCLE_INTERVAL` | `0.01` | High-rate execution cycle interval for safety-critical or mission-critical components and services. |
+
+### **How Timing Config is Applied**
+
+1. **Mandatory Component `"TIMING"` Block:** Every component configuration JSON must include a `"TIMING"` object at the component level. During `CompBase::SetParams()`, the component loads `"TIMING"` into `TimingConfig` (logging an error and falling back to default values if `"TIMING"` is missing).
+2. **Component Cycle Interval:** `CompBase::SetParams()` updates the component's own execution cycle interval using `SAFETY_CYCLE_INTERVAL` when the component type is `MISSION_CRITICAL`, and `CYCLE_INTERVAL` otherwise.
+3. **Propagation to Services:** `CompBase::SetParams()` distributes the loaded `TimingConfig` to every service on the component before calling each service's `SetParams()`.
+4. **Service Resolution & Serialization:**
+   - Each service timing parameter defaults to a pre-defined symbol (documented in each service's **Parameters** section, e.g., `default=CYCLE_INTERVAL`).
+   - In a service's JSON configuration, a timing parameter may be **omitted** (resolves to its default symbol in `"TIMING"`), **bound to a symbol** (e.g., `"CYCLEINTERVAL": "SAFETY_CYCLE_INTERVAL"`), or **overridden numerically** in seconds (e.g., `"CYCLEINTERVAL": 0.05`).
+   - Services store resolved numeric values internally (`double` or `UliDuration_t`), while `GetParams()` preserves symbolic bindings (or emits the numeric override if a literal number was configured).
+
+Example component configuration:
+
+```json
+{
+  "my_comp": {
+    "TIMING": {
+      "CRITICAL_EXPIRABLE_TIMEOUT": 0.5,
+      "EXPIRABLE_CONTROL_TIMEOUT": 2.0,
+      "EXPIRABLE_TIMEOUT": 5.0,
+      "NON_CRITICAL_EXPIRABLE_TIMEOUT": 10.0,
+      "CRITICAL_EXPIRABLE_INTERVAL": 0.1,
+      "EXPIRABLE_CONTROL_INTERVAL": 0.5,
+      "EXPIRABLE_INTERVAL": 2.0,
+      "NON_CRITICAL_EXPIRABLE_INTERVAL": 4.0,
+      "CYCLE_INTERVAL": 0.1,
+      "SAFETY_CYCLE_INTERVAL": 0.01
+    },
+    "my_service": {
+      "CYCLEINTERVAL": "SAFETY_CYCLE_INTERVAL",
+      "DATATIMEOUT": 3.0
+    }
+  }
+}
+```
+
+##
+
 <a id="message-transport"></a>
 # **Message Transport** [⬆️](#service-summary "Service Summary")
 
@@ -114,7 +175,7 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.02.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=SAFETY_CYCLE_INTERVAL.  
      
 2) LOCALSOCKETFILEPATH	string, local socket file path used to connect to the Node Manager's local socket server, default="/tmp/ulils".  
      
@@ -124,7 +185,7 @@ Inherit from: none
      
 5) LINKTESTDURATION	double, time duration in seconds that a link test session proceeds before computing average RTT, default=5.0.
 
-6) NODEMANAGERREADYTIMEOUT	double, timeout in seconds for not receiving Node Manager Ready messages before disconnecting, default=5.0.  
+6) NODEMANAGERREADYTIMEOUT	double, timeout in seconds for not receiving Node Manager Ready messages before disconnecting, default=EXPIRABLE_TIMEOUT.  
      
 7) COMPREADYRATE	double, time interval in seconds for sending Component Ready messages to the Node Manager, default=1.0.
 
@@ -196,7 +257,7 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.02.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=SAFETY_CYCLE_INTERVAL.  
      
 2) GLOBALUDP	bool, whether to create global (inter-subsystem) UDP communications, default=false.  
      
@@ -230,11 +291,11 @@ Inherit from: none
       
 17) NODEREADYRATE	double, time interval in seconds for sending Node Ready messages to the Subsystem Manager, default=1.0.  
       
-18) SUBSYSTEMREADYTIMEOUT	double, timeout in seconds for not receiving Subsystem Manager Ready messages, default=10.0.  
+18) SUBSYSTEMREADYTIMEOUT	double, timeout in seconds for not receiving Subsystem Manager Ready messages, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.  
       
-19) COMPREADYTIMEOUT	double, timeout in seconds for not receiving Component Ready messages from a local component before removing its routing entry, default=10.0.  
+19) COMPREADYTIMEOUT	double, timeout in seconds for not receiving Component Ready messages from a local component before removing its routing entry, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.  
       
-20) COMPREADYCHECKINTERVAL	double, time interval in seconds for checking whether any local component's Component Ready heartbeat has timed out, default=2.0.
+20) COMPREADYCHECKINTERVAL	double, time interval in seconds for checking whether any local component's Component Ready heartbeat has timed out, default=EXPIRABLE_INTERVAL.
 
 ##
 
@@ -297,7 +358,7 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
 2) DYNAMICID	bool, whether to dynamically acquire the subsystem ID from the ID Allocator (true) or use the static SUBSYSTEMID (false), default=false.  
      
@@ -311,11 +372,11 @@ Inherit from: none
      
 7) SUBSYSTEMMANAGERREADYRATE	double, time interval in seconds for broadcasting Subsystem Manager Ready messages to all nodes in the subsystem, default=1.0.  
 
-8) REPORTIDTIMEOUT	double, timeout in seconds for not receiving Report Allocated ID messages from the ID Allocator, default=10.0.
+8) REPORTIDTIMEOUT	double, timeout in seconds for not receiving Report Allocated ID messages from the ID Allocator, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.
 
-9) NODEREADYTIMEOUT	double, timeout in seconds for not receiving Node Ready messages from an allocated node before reclaiming its node ID, default=10.0.  
+9) NODEREADYTIMEOUT	double, timeout in seconds for not receiving Node Ready messages from an allocated node before reclaiming its node ID, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.  
      
-10) NODEREADYCHECKINTERVAL	double, time interval in seconds for checking whether any node's Node Ready heartbeat has timed out, default=2.0.  
+10) NODEREADYCHECKINTERVAL	double, time interval in seconds for checking whether any node's Node Ready heartbeat has timed out, default=EXPIRABLE_INTERVAL.  
       
 11) STARTINGID	uint16, the first node ID in the range \[STARTINGID..ENDINGID\] available for dynamic allocation to nodes, default=2.  
       
@@ -377,7 +438,7 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
 2) STARTINGID	uint32, the first subsystem ID in the range \[STARTINGID..ENDINGID\] to allocate to requesting subsystems, default=1.  
      
@@ -438,15 +499,15 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
 2) SUBSYSTEMTYPE	string, type of the subsystem reported in Report Identification \["UNKNOWN" | "NEURO\_NETWORK" | "WAREHOUSE" | "MANUFACTURING" | "UNMANNED\_VEHICLE" | "SENSOR\_NETWORK" | "CONTROLLER" | "META\_HUMAN"\], default="UNKNOWN".  
      
 3) SUBSYSTEMURI	string, URI identifying this subsystem in Report Identification, default="asset.ovt.com".  
      
-4) DATATIMEOUT	double, timeout in seconds for not receiving Register Comp Services updates from a component before expiring its registered services, default=10.0.  
+4) DATATIMEOUT	double, timeout in seconds for not receiving Register Comp Services updates from a component before expiring its registered services, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.  
      
-5) DATACHECKINTERVAL	double, time interval in seconds for checking registered component services for timeout, default=2.0.
+5) DATACHECKINTERVAL	double, time interval in seconds for checking registered component services for timeout, default=EXPIRABLE_INTERVAL.
 
 6) REQUIREDACCESSRIGHT	string, minimum data access right \["UNKNOWN" | "NOT\_ALLOWED" | "UNCLASSIFIED" | "CONTROLLED" | "CLASSIFIED"\] required in Query Identification to receive a Report Identification response, default="NOT\_ALLOWED".
 
@@ -503,9 +564,9 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) REGISTERINTERVAL	double, time interval in seconds for periodically sending Register Comp Services messages to the Discovery service, default=2.0.
+2) REGISTERINTERVAL	double, time interval in seconds for periodically sending Register Comp Services messages to the Discovery service, default=NON_CRITICAL_EXPIRABLE_INTERVAL.
 
 ##
 
@@ -561,13 +622,13 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) REGISTERHEALTHINTERVAL	double, time interval in seconds for sending Register Comp Health messages to the Status Monitor, default=2.0.  
+2) REGISTERHEALTHINTERVAL	double, time interval in seconds for sending Register Comp Health messages to the Status Monitor, default=EXPIRABLE_INTERVAL.  
      
-3) REGISTERSTATUSDETAILSINTERVAL	double, time interval in seconds for sending Register Comp Status Details messages to the Status Monitor, default=2.0.  
+3) REGISTERSTATUSDETAILSINTERVAL	double, time interval in seconds for sending Register Comp Status Details messages to the Status Monitor, default=EXPIRABLE_INTERVAL.  
      
-4) REGISTERHEALTHCONTEXTINTERVAL	double, time interval in seconds for sending Register Comp Health Context messages to the Status Monitor, default=10.0.  
+4) REGISTERHEALTHCONTEXTINTERVAL	double, time interval in seconds for sending Register Comp Health Context messages to the Status Monitor, default=NON_CRITICAL_EXPIRABLE_INTERVAL.  
      
 5) HEALTHCONTEXTFILENAME	string, name of the markdown file in the component's working directory containing the component's health context description, default="health_context.md".
 
@@ -630,17 +691,17 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
 2) SUBSYSTEMURI	string, URI of the subsystem included in Report Subsystem Health, Report Subsystem Status Details, and Report Subsystem Health Contexts, default="ulikaya.ovt.com".  
      
-3) HEALTHTIMEOUT	double, timeout in seconds for not receiving Register Comp Health updates from a component, default=5.0.  
+3) HEALTHTIMEOUT	double, timeout in seconds for not receiving Register Comp Health updates from a component, default=EXPIRABLE_TIMEOUT.  
      
-4) STATUSDETAILSTIMEOUT	double, timeout in seconds for not receiving Register Comp Status Details updates from a component, default=5.0.  
+4) STATUSDETAILSTIMEOUT	double, timeout in seconds for not receiving Register Comp Status Details updates from a component, default=EXPIRABLE_TIMEOUT.  
      
-5) HEALTHCONTEXTTIMEOUT	double, timeout in seconds for not receiving Register Comp Health Context updates from a component, default=30.0.  
+5) HEALTHCONTEXTTIMEOUT	double, timeout in seconds for not receiving Register Comp Health Context updates from a component, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.  
      
-6) DATACHECKINTERVAL	double, time interval in seconds for checking whether component health, status details, or health context records have timed out, default=2.0.
+6) DATACHECKINTERVAL	double, time interval in seconds for checking whether component health, status details, or health context records have timed out, default=EXPIRABLE_INTERVAL.
 
 ##
 
@@ -697,17 +758,17 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) SESSIONTIMEOUT	double, timeout in seconds for not receiving Request Subsystem Access messages from a client before expiring its access session, default=10.0.  
+2) SESSIONTIMEOUT	double, timeout in seconds for not receiving Request Subsystem Access messages from a client before expiring its access session, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.  
      
-3) CHECKSESSIONINTERVAL	double, time interval in seconds for checking expired client access sessions and rolling the session counter, default=5.0.  
+3) CHECKSESSIONINTERVAL	double, time interval in seconds for checking expired client access sessions and rolling the session counter, default=EXPIRABLE_INTERVAL.  
      
-4) QUERYSERVICESINTERVAL	double, time interval in seconds for sending Query Subsystem Services messages to the Discovery service to discover CompAccess services, default=5.0.  
+4) QUERYSERVICESINTERVAL	double, time interval in seconds for sending Query Subsystem Services messages to the Discovery service to discover CompAccess services, default=NON_CRITICAL_EXPIRABLE_INTERVAL.  
      
-5) SETACCESSINTERVAL	double, time interval in seconds for broadcasting Set Access messages to all CompAccess services in the subsystem, default=3.0.  
+5) SETACCESSINTERVAL	double, time interval in seconds for broadcasting Set Access messages to all CompAccess services in the subsystem, default=EXPIRABLE_INTERVAL.  
      
-6) REPORTTIMEOUT	double, timeout in seconds for not receiving Report Subsystem Services updates from the Discovery service, default=30.0.
+6) REPORTTIMEOUT	double, timeout in seconds for not receiving Report Subsystem Services updates from the Discovery service, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.
 
 ##
 
@@ -774,17 +835,17 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.
 
-2) SUBSYSTEMCONTROLTIMEOUT	double, timeout in seconds for not receiving Request Subsystem Control messages from the controlling client before releasing control, default=2.0.  
+2) SUBSYSTEMCONTROLTIMEOUT	double, timeout in seconds for not receiving Request Subsystem Control messages from the controlling client before releasing control, default=EXPIRABLE_CONTROL_TIMEOUT.  
      
 3) DEFAULTAUTHORITY	uint8, minimum authority code required for a client to acquire subsystem control, default=1.  
      
-4) QUERYSERVICESINTERVAL	double, time interval in seconds for sending Query Subsystem Services messages to the Discovery service to discover CompControl services, default=5.0.  
+4) QUERYSERVICESINTERVAL	double, time interval in seconds for sending Query Subsystem Services messages to the Discovery service to discover CompControl services, default=NON_CRITICAL_EXPIRABLE_INTERVAL.  
      
-5) SETSESSIONINTERVAL	double, time interval in seconds for sending Set Control Session messages to all CompControl services in the subsystem, default=0.5.  
+5) SETSESSIONINTERVAL	double, time interval in seconds for sending Set Control Session messages to all CompControl services in the subsystem, default=EXPIRABLE_CONTROL_INTERVAL.  
      
-6) REPORTTIMEOUT	double, timeout in seconds for not receiving Report Subsystem Services updates from the Discovery service, default=30.0.
+6) REPORTTIMEOUT	double, timeout in seconds for not receiving Report Subsystem Services updates from the Discovery service, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.
 
 ##
 
@@ -838,9 +899,9 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) SESSIONTIMEOUT	double, timeout in seconds for expiring stored client access records when Set Access updates are not received from SubsystemAccess, default=10.0.
+2) SESSIONTIMEOUT	double, timeout in seconds for expiring stored client access records when Set Access updates are not received from SubsystemAccess, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.
 
 ##
 
@@ -920,17 +981,17 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
 2) DEFAULTAUTHORITY	uint8, minimum authority code required for a client to acquire component control, default=1.  
      
-3) SESSIONTIMEOUT	double, timeout in seconds for not receiving Set Control Session updates from SubsystemControl, default=2.0.  
+3) SESSIONTIMEOUT	double, timeout in seconds for not receiving Set Control Session updates from SubsystemControl, default=EXPIRABLE_CONTROL_TIMEOUT.  
      
-4) CONTROLTIMEOUT	double, timeout in seconds for not receiving Request Control messages from the controlling client before releasing control, default=2.0.  
+4) CONTROLTIMEOUT	double, timeout in seconds for not receiving Request Control messages from the controlling client before releasing control, default=EXPIRABLE_CONTROL_TIMEOUT.  
      
-5) CHECKSESSIONINTERVAL	double, time interval in seconds for checking whether the control session UUID has timed out, default=0.5.  
+5) CHECKSESSIONINTERVAL	double, time interval in seconds for checking whether the control session UUID has timed out, default=EXPIRABLE_CONTROL_INTERVAL.  
      
-6) CHECKCONTROLINTERVAL	double, time interval in seconds for checking whether Request Control from the controlling client has timed out, default=0.5.
+6) CHECKCONTROLINTERVAL	double, time interval in seconds for checking whether Request Control from the controlling client has timed out, default=EXPIRABLE_CONTROL_INTERVAL.
 
 ##
 
@@ -1028,11 +1089,11 @@ Note: All the transitions will update the management state of the component.
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) GOTIMEOUT	double, timeout in seconds for not receiving Go messages in the READY state before transitioning to STANDBY, default=2.0.  
+2) GOTIMEOUT	double, timeout in seconds for not receiving Go messages in the READY state before transitioning to STANDBY, default=EXPIRABLE_CONTROL_TIMEOUT.  
      
-3) CHECKPAUSEINTERVAL	double, time interval in seconds for checking whether pause conditions exist while in the READY or PAUSE state, default=2.0.
+3) CHECKPAUSEINTERVAL	double, time interval in seconds for checking whether pause conditions exist while in the READY or PAUSE state, default=EXPIRABLE_INTERVAL.
 
 ##
 
@@ -1116,19 +1177,19 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.02.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) SETCOMMANDTIMEOUT	double, timeout in seconds for not receiving Set Subsystem State commands before reverting from ACTIVE to STAND\_BY, default=2.0.  
+2) SETCOMMANDTIMEOUT	double, timeout in seconds for not receiving Set Subsystem State commands before reverting from ACTIVE to STAND\_BY, default=EXPIRABLE_CONTROL_TIMEOUT.  
      
-3) CHECKINTERVAL	double, time interval in seconds to check the management states of all components in the subsystem, default=0.5.  
+3) CHECKINTERVAL	double, time interval in seconds to check the management states of all components in the subsystem, default=EXPIRABLE_CONTROL_INTERVAL.  
      
-4) QUERYMANAGEMENTSTATEINTERVAL	double, time interval in seconds for sending Query Subsystem Management States to the Status Monitor, default=0.5.  
+4) QUERYMANAGEMENTSTATEINTERVAL	double, time interval in seconds for sending Query Subsystem Management States to the Status Monitor, default=EXPIRABLE_CONTROL_INTERVAL.  
      
-5) QUERYSERVICESINTERVAL	double, time interval in seconds for sending Query Subsystem Services to the Discovery service, default=2.0.  
+5) QUERYSERVICESINTERVAL	double, time interval in seconds for sending Query Subsystem Services to the Discovery service, default=NON_CRITICAL_EXPIRABLE_INTERVAL.  
      
-6) MESSAGEINTERVAL	double, time interval in seconds for sending state transition messages (Reset, Start, Go, Pause, Resume, Set Emergency, Clear Emergency) to Management services, default=0.5.  
+6) MESSAGEINTERVAL	double, time interval in seconds for sending state transition messages (Reset, Start, Go, Pause, Resume, Set Emergency, Clear Emergency) to Management services, default=EXPIRABLE_CONTROL_INTERVAL.  
      
-7) REPORTTIMEOUT	double, timeout in seconds for not receiving Report Subsystem Management States or Report Subsystem Services updates, default=10.0.
+7) REPORTTIMEOUT	double, timeout in seconds for not receiving Report Subsystem Management States or Report Subsystem Services updates, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.
 
 ##
 
@@ -1193,15 +1254,15 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) OPERATINGMODETIMEOUT	double, timeout in seconds for not receiving Set Operating Mode messages before resetting to the default operating mode (NORMAL), default=5.0.  
+2) OPERATINGMODETIMEOUT	double, timeout in seconds for not receiving Set Operating Mode messages before resetting to the default operating mode (NORMAL), default=EXPIRABLE_TIMEOUT.  
      
-3) QUERYSERVICESINTERVAL	double, time interval in seconds for sending Query Subsystem Services to the Discovery service to discover CompOperatingMode services, default=5.0.  
+3) QUERYSERVICESINTERVAL	double, time interval in seconds for sending Query Subsystem Services to the Discovery service to discover CompOperatingMode services, default=NON_CRITICAL_EXPIRABLE_INTERVAL.  
      
-4) SENDSETINTERVAL	double, time interval in seconds for sending Set Operating Mode messages to all CompOperatingMode services within the subsystem, default=2.0.  
+4) SENDSETINTERVAL	double, time interval in seconds for sending Set Operating Mode messages to all CompOperatingMode services within the subsystem, default=EXPIRABLE_INTERVAL.  
      
-5) REPORTTIMEOUT	double, timeout in seconds for not receiving Report Subsystem Services updates from the Discovery service, default=30.0.
+5) REPORTTIMEOUT	double, timeout in seconds for not receiving Report Subsystem Services updates from the Discovery service, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.
 
 ##
 
@@ -1263,9 +1324,9 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) OPERATINGMODETIMEOUT	double, timeout in seconds for not receiving Set Operating Mode messages before resetting the component's operating mode to default (NORMAL), default=5.0.
+2) OPERATINGMODETIMEOUT	double, timeout in seconds for not receiving Set Operating Mode messages before resetting the component's operating mode to default (NORMAL), default=EXPIRABLE_TIMEOUT.
 
 ##
 
@@ -1335,25 +1396,25 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.02.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=SAFETY_CYCLE_INTERVAL.  
      
-2) ESTOPTIMEOUT	double, timeout in seconds for not receiving Set Estop messages before triggering an emergency stop (ESTOP), default=0.3.  
+2) ESTOPTIMEOUT	double, timeout in seconds for not receiving Set Estop messages before triggering an emergency stop (ESTOP), default=CRITICAL_EXPIRABLE_TIMEOUT.  
      
-3) REPORTDATATIMEOUT	double, timeout in seconds for not receiving updates of control status, subsystem state, or subsystem health, default=2.0.
+3) REPORTDATATIMEOUT	double, timeout in seconds for not receiving updates of control status, subsystem state, or subsystem health, default=EXPIRABLE_CONTROL_TIMEOUT.
 
-4) MESSAGEINTERVAL	double, time interval in seconds for sending control and state command messages (Request Control, Query Control, Set Subsystem State), default=0.5.  
+4) MESSAGEINTERVAL	double, time interval in seconds for sending control and state command messages (Request Control, Query Control, Set Subsystem State), default=CRITICAL_EXPIRABLE_INTERVAL.  
      
-5) CHECKINTERVAL	double, time interval in seconds for checking e-stop and subsystem health conditions, default=1.0.
+5) CHECKINTERVAL	double, time interval in seconds for checking e-stop and subsystem health conditions, default=EXPIRABLE_CONTROL_INTERVAL.
 
 6) AUTHORITYCODE	uint8, authority code used by the Safety service when requesting control of SubsystemState, default=225.  
      
-7) QUERYSUBSYSTEMSTATEINTERVAL	double, time interval in seconds for sending Query Subsystem State messages to SubsystemState, default=0.5.  
+7) QUERYSUBSYSTEMSTATEINTERVAL	double, time interval in seconds for sending Query Subsystem State messages to SubsystemState, default=CRITICAL_EXPIRABLE_INTERVAL.  
      
-8) QUERYSUBSYSTEMHEALTHINTERVAL	double, time interval in seconds for sending Query Subsystem Health messages to StatusMonitor, default=0.5.  
+8) QUERYSUBSYSTEMHEALTHINTERVAL	double, time interval in seconds for sending Query Subsystem Health messages to StatusMonitor, default=CRITICAL_EXPIRABLE_INTERVAL.  
      
-9) QUERYSERVICESINTERVAL	double, time interval in seconds for sending Query Subsystem Services messages to the Discovery service, default=5.0.  
+9) QUERYSERVICESINTERVAL	double, time interval in seconds for sending Query Subsystem Services messages to the Discovery service, default=NON_CRITICAL_EXPIRABLE_INTERVAL.  
      
-10) SERVICESREPORTTIMEOUT	double, timeout in seconds for not receiving Report Subsystem Services updates from the Discovery service, default=30.0.
+10) SERVICESREPORTTIMEOUT	double, timeout in seconds for not receiving Report Subsystem Services updates from the Discovery service, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.
 
 ##
 
@@ -1420,15 +1481,15 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
 
 2) SUBSYSTEMTYPE	string, type of the subsystem reported in Report Subsystem Resources \["UNKNOWN" | "NEURO\_NETWORK" | "WAREHOUSE" | "MANUFACTURING" | "UNMANNED\_VEHICLE" | "SENSOR\_NETWORK" | "CONTROLLER" | "META\_HUMAN"\], default="UNKNOWN".
 
 3) SUBSYSTEMURI	string, URI of this subsystem reported in Report Subsystem Resources, default="asset.ovt.com".
 
-4) DATATIMEOUT	double, timeout in seconds for not receiving updates of registered resources before expiring them, default=30.0.
+4) DATATIMEOUT	double, timeout in seconds for not receiving updates of registered resources before expiring them, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.
 
-5) CHECKINTERVAL	double, time interval in seconds for checking registered resources for timeout, default=5.0.
+5) CHECKINTERVAL	double, time interval in seconds for checking registered resources for timeout, default=NON_CRITICAL_EXPIRABLE_INTERVAL.
 
 6) EXTERNALIF	string, name of the external ethernet interface used to set up port forwarding for discovered resources, default="".
 
@@ -1483,9 +1544,9 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) REGISTERINTERVAL	double, time interval in seconds for periodically sending Register Resources messages to ResourceDiscovery, default=5.0.  
+2) REGISTERINTERVAL	double, time interval in seconds for periodically sending Register Resources messages to ResourceDiscovery, default=NON_CRITICAL_EXPIRABLE_INTERVAL.  
      
 3) RESOURCES	List of ResourceRec (ResourceRecList\_t), list of component resources (URI, IP, port, format, description, access right) to register with ResourceDiscovery, default=\[example ResourceRec\].
 
@@ -1543,15 +1604,15 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) REGISTERINTERVAL	double, time interval in seconds for sending Register Data Topics and Register Schemas messages to DataTopicDiscovery, default=5.0.  
+2) REGISTERINTERVAL	double, time interval in seconds for sending Register Data Topics and Register Schemas messages to DataTopicDiscovery, default=NON_CRITICAL_EXPIRABLE_INTERVAL.  
      
-3) UPDATEINTERVAL	double, time interval in seconds for updating subscription statistics, default=5.0.  
+3) UPDATEINTERVAL	double, time interval in seconds for updating subscription statistics, default=EXPIRABLE_INTERVAL.  
      
-4) CHECKSUBSCRIPTIONINTERVAL	double, time interval in seconds for checking whether client topic subscriptions have timed out, default=5.0.  
+4) CHECKSUBSCRIPTIONINTERVAL	double, time interval in seconds for checking whether client topic subscriptions have timed out, default=EXPIRABLE_INTERVAL.  
      
-5) SUBSCRIPTIONTIMEOUT	double, timeout in seconds for expiring inactive client topic subscriptions, default=30.0.  
+5) SUBSCRIPTIONTIMEOUT	double, timeout in seconds for expiring inactive client topic subscriptions, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.  
      
 6) DATATOPICS	List of DataTopicRec (DataTopicRecList\_t), list of data topics configured on this component to register with DataTopicDiscovery, default=\[example DataTopicRec\].  
      
@@ -1680,11 +1741,11 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) DATATIMEOUT	double, timeout in seconds for not receiving updates of registered data topics and schemas before expiring them, default=30.0.  
+2) DATATIMEOUT	double, timeout in seconds for not receiving updates of registered data topics and schemas before expiring them, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.  
      
-3) CHECKINTERVAL	double, time interval in seconds for checking registered data topics and schemas for timeout, default=5.0.  
+3) CHECKINTERVAL	double, time interval in seconds for checking registered data topics and schemas for timeout, default=NON_CRITICAL_EXPIRABLE_INTERVAL.  
      
 4) EXTERNALIF	string, name of the external ethernet interface used to set up port forwarding for data topic stream servers, default="".  
      
@@ -1749,21 +1810,21 @@ Inherit from: Management
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle (inherited from Management), default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle (inherited from Management), default=CYCLE_INTERVAL.  
      
-2) GOTIMEOUT	double, timeout in seconds for not receiving Go messages (inherited from Management), default=2.0.  
+2) GOTIMEOUT	double, timeout in seconds for not receiving Go messages (inherited from Management), default=EXPIRABLE_CONTROL_TIMEOUT.  
      
-3) CHECKPAUSEINTERVAL	double, time interval in seconds to check if pause conditions exist (inherited from Management), default=2.0.  
+3) CHECKPAUSEINTERVAL	double, time interval in seconds to check if pause conditions exist (inherited from Management), default=EXPIRABLE_INTERVAL.  
      
-4) CONTROLTIMEOUT	double, timeout in seconds for not receiving Set Agent Control messages before stopping the active agent task, default=2.0.  
+4) CONTROLTIMEOUT	double, timeout in seconds for not receiving Set Agent Control messages before stopping the active agent task, default=EXPIRABLE_CONTROL_TIMEOUT.  
      
-5) STATEWAITTIMEOUT	double, timeout in seconds for waiting in REQUEST\_WAIT, CONTROL\_WAIT, or COMPLETE\_WAIT states before exiting the wait state, default=10.0.  
+5) STATEWAITTIMEOUT	double, timeout in seconds for waiting in REQUEST\_WAIT, CONTROL\_WAIT, or COMPLETE\_WAIT states before exiting the wait state, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.  
      
-6) FEEDBACKTIMEOUT	double, timeout in seconds for not receiving feedback updates from the downstream controller while performing an action, default=2.0.  
+6) FEEDBACKTIMEOUT	double, timeout in seconds for not receiving feedback updates from the downstream controller while performing an action, default=EXPIRABLE_CONTROL_TIMEOUT.  
      
-7) PERFORMACTIONINTERVAL	double, time interval in seconds for executing the agent's action loop in PERFORM\_ACTION, default=0.2.  
+7) PERFORMACTIONINTERVAL	double, time interval in seconds for executing the agent's action loop in PERFORM\_ACTION, default=CRITICAL_EXPIRABLE_INTERVAL.  
      
-8) CHECKSTATEINTERVAL	double, time interval in seconds to check the state and timeouts of the current agent, default=0.5.  
+8) CHECKSTATEINTERVAL	double, time interval in seconds to check the state and timeouts of the current agent, default=EXPIRABLE_CONTROL_INTERVAL.  
      
 9) AGENTREC	AgentRec (AgentRec\_t), agent capability record (name, URI, required access right, control/feedback/complete schemas) reported in Report Agent Capabilities, default=example AgentRec (name="teleop", uri="teleop.apps.uli\_sdk.ovt.com").
 
@@ -1834,15 +1895,15 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) DATATIMEOUT	double, timeout in seconds for not receiving Register Agent updates before expiring a registered agent, default=30.0.
+2) DATATIMEOUT	double, timeout in seconds for not receiving Register Agent updates before expiring a registered agent, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.
 
-3) STATUSTIMEOUT	double, timeout in seconds for not receiving Report Agent Status updates from a registered agent, default=3.0.
+3) STATUSTIMEOUT	double, timeout in seconds for not receiving Report Agent Status updates from a registered agent, default=EXPIRABLE_TIMEOUT.
 
-4) QUERYINTERVAL	double, time interval in seconds for sending Query Agent Status messages to registered agents, default=1.0.
+4) QUERYINTERVAL	double, time interval in seconds for sending Query Agent Status messages to registered agents, default=EXPIRABLE_INTERVAL.
 
-5) CHECKINTERVAL	double, time interval in seconds for checking registered agents and agent statuses for timeout, default=5.0.
+5) CHECKINTERVAL	double, time interval in seconds for checking registered agents and agent statuses for timeout, default=NON_CRITICAL_EXPIRABLE_INTERVAL.
 
 ##
 
@@ -1893,9 +1954,9 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) REGISTERINTERVAL	double, time interval in seconds for periodically sending Register Agent messages to AgentDiscovery, default=5.0.
+2) REGISTERINTERVAL	double, time interval in seconds for periodically sending Register Agent messages to AgentDiscovery, default=NON_CRITICAL_EXPIRABLE_INTERVAL.
 
 3) CONTEXTFILENAME	string, name of the markdown file in the component's working directory containing the context of the agent, default="context.md".
 
@@ -1958,15 +2019,15 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) QUERYTIMEOUT	double, timeout in seconds for registered transform queries from clients, default=10.0.  
+2) QUERYTIMEOUT	double, timeout in seconds for registered transform queries from clients, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.  
      
-3) DATATIMEOUT	double, timeout in seconds for recorded frame transforms in the transform tree before they are considered stale, default=0.5.  
+3) DATATIMEOUT	double, timeout in seconds for recorded frame transforms in the transform tree before they are considered stale, default=CRITICAL_EXPIRABLE_TIMEOUT.  
      
-4) REPORTINTERVAL	double, time interval in seconds for computing and sending Report Transform messages to querying clients, default=0.2.  
+4) REPORTINTERVAL	double, time interval in seconds for computing and sending Report Transform messages to querying clients, default=CRITICAL_EXPIRABLE_INTERVAL.  
      
-5) REGISTERINTERVAL	double, time interval in seconds for sending Register Transform Reporter messages to TransformReporterDiscovery, default=2.0.  
+5) REGISTERINTERVAL	double, time interval in seconds for sending Register Transform Reporter messages to TransformReporterDiscovery, default=NON_CRITICAL_EXPIRABLE_INTERVAL.  
      
 6) REPORTERREC	TransformReporterRec (TransformReporterRec\_t), transform reporter record containing the reporter's description and available transforms to register with TransformReporterDiscovery, default=example TransformReporterRec.
 
@@ -2021,11 +2082,11 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) DATATIMEOUT	double, timeout in seconds for not receiving updates of registered transform reporters before expiring them, default=30.0.
+2) DATATIMEOUT	double, timeout in seconds for not receiving updates of registered transform reporters before expiring them, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.
 
-3) CHECKINTERVAL	double, time interval in seconds for checking registered transform reporters for timeout, default=5.0.
+3) CHECKINTERVAL	double, time interval in seconds for checking registered transform reporters for timeout, default=NON_CRITICAL_EXPIRABLE_INTERVAL.
 
 ##
 
@@ -2079,9 +2140,9 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.  
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  
      
-2) QUERYSERVICESINTERVAL	double, time interval in seconds for sending Query Subsystem Services messages to the Discovery service to discover EventSubscriber services, default=5.0.
+2) QUERYSERVICESINTERVAL	double, time interval in seconds for sending Query Subsystem Services messages to the Discovery service to discover EventSubscriber services, default=NON_CRITICAL_EXPIRABLE_INTERVAL.
 
 ##
 
@@ -2132,4 +2193,4 @@ Inherit from: none
 
 ## **Parameters**
 
-1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=0.1.
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.
