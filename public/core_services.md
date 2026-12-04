@@ -48,6 +48,7 @@ Here is the list of the core services:
 | [Transform Reporter Discovery](#transform-reporter-discovery) | Store registered transform reports. |
 | [Event Monitor](#event-monitor) | Receive event messages from outside of the subsystem and forward them to all Event Subscriber services within the subsystem. |
 | [Event Subscriber](#event-subscriber) | Receive event messages forwarded by the Event Monitor service within the subsystem. |
+| [Event Broadcaster](#event-broadcaster) | Broadcast event message. |
 
 ##
 
@@ -267,35 +268,57 @@ Inherit from: none
      
 5) GLOBALMULTICAST	string, multicast address for broadcasting messages in global communications, default="239.255.0.1".  
      
-6) SUBSYSUDP	bool, whether to create subsystem (intra-subsystem) UDP communications, default=false.  
+6) GLOBALLINKTYPE	string, symbolic global UDP link category used to configure global `UDPPackageAssembler` message assembly time slots (`"LAN"`: 8 slots, `"BR_MESH"`: 10 slots, `"MR_MESH"`: 20 slots, `"LR_MESH"`: 60 slots), default="LAN".  
      
-7) SUBSYSIF	string, ethernet interface name for subsystem communications, default="".  
+7) SUBSYSUDP	bool, whether to create subsystem (intra-subsystem) UDP communications, default=false.  
      
-8) SUBSYSIP	string, IP address for subsystem communications, default="192.168.101.2". Note: if SUBSYSIF is specified and resolves to a valid IP address, SUBSYSIP is ignored.  
+8) SUBSYSIF	string, ethernet interface name for subsystem communications, default="".  
      
-9) SUBSYSMULTICAST	string, multicast address for broadcasting messages in subsystem communications, default="239.255.0.2".  
+9) SUBSYSIP	string, IP address for subsystem communications, default="192.168.101.2". Note: if SUBSYSIF is specified and resolves to a valid IP address, SUBSYSIP is ignored.  
      
-10) LISTENINGPORT	string, UDP listening port for global and subsystem communications, default="13794".  
+10) SUBSYSMULTICAST	string, multicast address for broadcasting messages in subsystem communications, default="239.255.0.2".  
       
-11) TTL	uint16, time-to-live of multicast packets, range \[1..255\], default=32.  
+11) SUBSYSLINKTYPE	string, symbolic subsystem UDP link category used to configure subsystem `UDPPackageAssembler` message assembly time slots (`"LAN"`: 8 slots, `"BR_MESH"`: 10 slots, `"MR_MESH"`: 20 slots, `"LR_MESH"`: 60 slots), default="LAN".  
       
-12) LOCALSOCKETFILEPATH	string, file path for the local socket server used to communicate with components in the node, default="/tmp/ulils".  
+12) LISTENINGPORT	string, UDP listening port for global and subsystem communications, default="13794".  
       
-13) DYNAMICID	bool, whether to dynamically acquire the node ID from the Subsystem Manager (true) or use the configured NODEID (false), default=false.  
+13) TTL	uint16, time-to-live of multicast packets, range \[1..255\], default=32.  
       
-14) NODEID	uint16, static node ID of the Node Manager when DYNAMICID is false, range \[1..65534\], default=1.  
+14) LOCALSOCKETFILEPATH	string, file path for the local socket server used to communicate with components in the node, default="/tmp/ulils".  
       
-15) ACQUIREIDRATE	double, time interval in seconds for sending Node ID Request messages to the Subsystem Manager, default=1.0.  
+15) DYNAMICID	bool, whether to dynamically acquire the node ID from the Subsystem Manager (true) or use the configured NODEID (false), default=false.  
       
-16) NODEMANAGERREADYRATE	double, time interval in seconds for sending Node Manager Ready messages to all components in the node, default=1.0.  
+16) NODEID	uint16, static node ID of the Node Manager when DYNAMICID is false, range \[1..65534\], default=1.  
       
-17) NODEREADYRATE	double, time interval in seconds for sending Node Ready messages to the Subsystem Manager, default=1.0.  
+17) ACQUIREIDRATE	double, time interval in seconds for sending Node ID Request messages to the Subsystem Manager, default=1.0.  
       
-18) SUBSYSTEMREADYTIMEOUT	double, timeout in seconds for not receiving Subsystem Manager Ready messages, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.  
+18) NODEMANAGERREADYRATE	double, time interval in seconds for sending Node Manager Ready messages to all components in the node, default=1.0.  
       
-19) COMPREADYTIMEOUT	double, timeout in seconds for not receiving Component Ready messages from a local component before removing its routing entry, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.  
+19) NODEREADYRATE	double, time interval in seconds for sending Node Ready messages to the Subsystem Manager, default=1.0.  
       
-20) COMPREADYCHECKINTERVAL	double, time interval in seconds for checking whether any local component's Component Ready heartbeat has timed out, default=EXPIRABLE_INTERVAL.
+20) SUBSYSTEMREADYTIMEOUT	double, timeout in seconds for not receiving Subsystem Manager Ready messages, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.  
+      
+21) COMPREADYTIMEOUT	double, timeout in seconds for not receiving Component Ready messages from a local component before removing its routing entry, default=NON_CRITICAL_EXPIRABLE_TIMEOUT.  
+      
+22) COMPREADYCHECKINTERVAL	double, time interval in seconds for checking whether any local component's Component Ready heartbeat has timed out, default=EXPIRABLE_INTERVAL.
+
+### **Link-Type Packet Assembly Configuration**
+
+Messages with attached binary `CpuBuffer` payloads—such as **images**, **video/audio clips**, **3D/AI models**, and **multi-dimensional tensors**—are segmented into `1400`-byte MTU UDP packages (`48`-byte package header + up to `1352`-byte payload) and reconstructed out-of-order by `UDPPackageAssembler` (`PackageAssembler`). Incomplete multi-package messages are tracked across a ring of `count` 1-second time slots, providing a guaranteed minimum reassembly window of `(count - 1.5)` seconds before stale fragments are evicted.
+
+Because a node often connects to a high-speed internal vehicle network while communicating across subsystems over a lower-rate tactical or mesh radio, Node Manager resolves `GLOBALLINKTYPE` and `SUBSYSLINKTYPE` independently and calls `SetMessageAssemblySlotCount(count)` as each global or subsystem `UDPSession` is instantiated (falling back to `"LAN"` if an unrecognized symbol is supplied):
+
+| Symbol (`GLOBALLINKTYPE` / `SUBSYSLINKTYPE`) | Target Network / Radio | Effective Throughput | Configured Slot Count | Min Reassembly Window | Reference Max Payload |
+| :---- | :---- | :---- | :---- | :---- | :---- |
+| `"LAN"` | Ethernet / Wi-Fi / 5G / Local | ≥ 10 Mbps | `8` (default) | ~6.5 s | ≥ 256 KB |
+| `"BR_MESH"` | Broadband Tactical / Mesh Radio | ~1 Mbps | `10` | ~8.5 s | ~256 KB |
+| `"MR_MESH"` | Mid-Rate / Multi-Hop Mesh Radio | ~256 kbps | `20` | ~18.5 s | ~256 KB |
+| `"LR_MESH"` | Low-Rate Tactical / UHF / Satcom | ~64 kbps | `60` | ~58.5 s | ≤ 64 KB recommended (256 KB max) |
+
+**Operational Guidelines:**
+
+* **Packet Loss vs. Payload Size:** UDP transport does not perform per-fragment retransmission (ARQ); losing a single UDP datagram drops the entire multi-package message. On lossy low-rate links (`"LR_MESH"`), keep UDP message payloads compact (ideally ≤ 10–64 KB) to maintain high delivery probability.
+* **Memory Footprint:** Unfinished multi-package messages retain their allocated reassembly buffer for roughly `(count - 1)` seconds until evicted, so select the highest-rate symbol matching the physical radio rather than over-provisioning `"LR_MESH"` on faster links.
 
 ##
 
@@ -2194,3 +2217,53 @@ Inherit from: none
 ## **Parameters**
 
 1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.
+
+##
+
+<a id="event_broadcaster"></a>
+# **Event** [⬆️](#service-summary "Service Summary")
+
+The Event Broadcaster service is to broadcast event message.
+
+Require: none  
+Inherit from: none
+
+## **Service Behavior**
+
+### **State Diagram**
+
+![Alt text for screen readers](core_services/EventStateDiagram.svg "Event State Diagram")
+
+### **State Actions**
+
+| State | Actions |
+| :---- | :---- |
+| READY | |
+
+### **Internal Events**
+
+| Event | Parameters | Purpose |
+| :---- | :---- | :---- |
+
+
+### **Transitions**
+
+| Transition | Trigger | Condition | Action |
+| :---- | :---- | :---- | :---- |
+
+## **Protocol**
+
+### **Incoming Message Set**
+
+| \# | ID | Message |
+| :---- | :---- | :---- |
+
+### **Outgoing Message Set**
+
+| \# | ID | Message |
+| :---- | :---- | :---- |
+| 1 | H:0x00000001 L:0x00000164 | Event |
+
+## **Parameters**
+
+1) CYCLEINTERVAL	double, time interval in seconds of each cycle, default=CYCLE_INTERVAL.  

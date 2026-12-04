@@ -22,17 +22,18 @@ By providing production-ready libraries for **infrastructure**, **discovery**, *
 
 ## **Core Capabilities & Architectural Pillars**
 
-Uli SDK connects disparate systems—including **drones**, **autonomous ground vehicles**, **robot arms**, **process tools**, **controllers**, **AI agents**, and **data viewers/loggers**—through nine foundational capabilities:
+Uli SDK connects disparate systems—including **drones**, **autonomous ground vehicles**, **robot arms**, **process tools**, **controllers**, **AI agents**, and **data viewers/loggers**—through ten foundational capabilities:
 
 1. **Dynamic, Self-Configuring Infrastructure:** Connects robotic assets at runtime without static IP configuration through automatic identifier allocation and self-learning message routing.
-2. **Unified Discovery & AI Knowledge Layer:** Provides unified interfaces to discover robotic assets, their functional capabilities, telemetries, health status, and semantic context—building a live **Knowledge Layer** for AI agents to manipulate assets, access asset resources, and view published data.
-3. **Exclusive Asset Control & Handover:** Enforces single-client exclusive control over subsystems and agents to execute missions safely, while supporting authority-based preemption and seamless **control handover** between operators or AI agents.
-4. **Shared Data & Telemetry Access:** Enables concurrent, non-exclusive publish-subscribe access to real-time telemetry and data streams published by assets across tiered privilege levels (`Classified`, `Controlled`, `Unclassified`).
-5. **Shared Digital Resource Access:** Provides unified discovery and shared access to digital resources published by assets, including **audio**, **video**, **web** endpoints, and **MCP (Model Context Protocol)** servers.
-6. **CoT-Style Event Broadcasting:** Broadcasts system-wide situational events structured around the Cursor-on-Target (CoT) model—**When**, **Where**, and **What**—with support for embedding **images** and **3D/AI models** directly within events.
-7. **Redundant Safety Management:** Protects operational integrity through redundant health monitoring and multi-path emergency (**E-Stop**) propagation that immediately transitions safety-critical applications into a safe state.
-8. **Highly Modular & MOSA Compliant:** Adheres to the Department of Defense (DoD) **Modular Open Systems Approach (MOSA)**, encapsulating functionality into swappable components and services with standardized interfaces.
-9. **Easy Integration with ROS & AI Agents:** Automatically generates **Python** and **Dart-FFI** bindings for out-of-the-box integration with **ROS / ROS 2**, **Physical AI**, **LLM / ReAct Agents**, **MCP**, **Simulations**, and **Flutter A2UI** interfaces.
+2. **Radio-Adaptive Large-Payload Transport:** Packetizes and reassembles multi-buffer binary payloads—including **images**, **video/audio clips**, **3D/AI models**, and **multi-dimensional tensors**—into MTU-safe UDP packages, with configurable reassembly windows tuned to link speed (`LAN`, `BR_MESH`, `MR_MESH`, `LR_MESH`).
+3. **Unified Discovery & AI Knowledge Layer:** Provides unified interfaces to discover robotic assets, their functional capabilities, telemetries, health status, and semantic context—building a live **Knowledge Layer** for AI agents to manipulate assets, access asset resources, and view published data.
+4. **Exclusive Asset Control & Handover:** Enforces single-client exclusive control over subsystems and agents to execute missions safely, while supporting authority-based preemption and seamless **control handover** between operators or AI agents.
+5. **Shared Data & Telemetry Access:** Enables concurrent, non-exclusive publish-subscribe access to real-time telemetry and data streams published by assets across tiered privilege levels (`Classified`, `Controlled`, `Unclassified`).
+6. **Shared Digital Resource Access:** Provides unified discovery and shared access to digital resources published by assets, including **audio**, **video**, **web** endpoints, and **MCP (Model Context Protocol)** servers.
+7. **CoT-Style Event Broadcasting:** Broadcasts system-wide situational events structured around the Cursor-on-Target (CoT) model—**When**, **Where**, and **What**—with support for embedding **images**, **video/audio clips**, **3D/AI models**, and **tensors** directly within events.
+8. **Redundant Safety Management:** Protects operational integrity through redundant health monitoring and multi-path emergency (**E-Stop**) propagation that immediately transitions safety-critical applications into a safe state.
+9. **Highly Modular & MOSA Compliant:** Adheres to the Department of Defense (DoD) **Modular Open Systems Approach (MOSA)**, encapsulating functionality into swappable components and services with standardized interfaces.
+10. **Easy Integration with ROS & AI Agents:** Automatically generates **Python** and **Dart-FFI** bindings for out-of-the-box integration with **ROS / ROS 2**, **Physical AI**, **LLM / ReAct Agents**, **MCP**, **Simulations**, and **Flutter A2UI** interfaces.
 
 ![Uli SDK Architecture](introduction/Architecture.svg "Uli SDK Architecture")
 
@@ -48,13 +49,21 @@ The Uli SDK infrastructure organizes computing resources into a three-tier hiera
 
 ![Infrastructure](introduction/Infrastructure.svg "Infrastructure")
 
-### **Dynamic Addressing & Routing**
+### **Dynamic Addressing, Routing & Radio-Adaptive Transport**
 
 Every entity is addressed using a unique tuple `(Subsystem ID, Node ID, Comp ID)`:
 
 * **Dynamic ID Allocation:** Analogous to DHCP, the SDK's **Id Allocator** service assigns unique IDs to subsystems at runtime, and each subsystem's **Subsystem Manager** allocates unique IDs to its internal nodes.
 * **High-Performance Transport:** Messages are serialized with **Cap'n Proto** and transmitted via local sockets, UDP unicast, or UDP multicast. Logical network **partitions** isolate traffic so only services within the same partition communicate.
 * **Zero-Config Routing:** A **Node Manager** service on each node dynamically learns routes from processed traffic and forwards messages based solely on Uli identifiers, abstracting away underlying IP addresses and network topologies.
+* **Large-Payload Packetization & Radio Profiles:** Messages can attach raw binary buffers (**images**, **video/audio clips**, **3D/AI models**, and **tensors**) alongside structured metadata, automatically fragmented into MTU-safe (`1400`-byte) UDP packages and reassembled out-of-order by **PackageAssembler**. Because an asset typically pairs a fast internal vehicle network with a constrained external radio, **Node Manager** configures packet reassembly time-slot windows independently for inter-subsystem (`GLOBALLINKTYPE`) and intra-subsystem (`SUBSYSLINKTYPE`) UDP links:
+
+  | Link Symbol | Target Network / Radio | Effective Throughput | Assembly Slots (Min Window) |
+  | :--- | :--- | :--- | :--- |
+  | `LAN` | Ethernet / Wi-Fi / 5G / Local | ≥ 10 Mbps | `8` (~6.5 s, default) |
+  | `BR_MESH` | Broadband Tactical / Mesh Radio | ~1 Mbps | `10` (~8.5 s) |
+  | `MR_MESH` | Mid-Rate / Multi-Hop Mesh Radio | ~256 kbps | `20` (~18.5 s) |
+  | `LR_MESH` | Low-Rate Tactical / UHF / Satcom | ~64 kbps | `60` (~58.5 s) |
 
 ---
 
@@ -123,7 +132,7 @@ The **Event Broadcaster** service enables assets and clients to broadcast asynch
 * **When:** Precise event timestamps and validity intervals.
 * **Where:** Geodetic or local coordinate frame location of the event.
 * **What:** Structured event type, severity, and semantic description.
-* **Embedded Media & Models:** Events can embed **images** (e.g., target snapshots, anomaly captures) and **3D/AI models** to provide immediate visual and spatial context to operators and AI agents.
+* **Embedded Media, Models & Tensors:** Events can embed **images** (e.g., target snapshots, anomaly captures), **video/audio clips**, **3D/AI models**, and **multi-dimensional tensors** (e.g., 3D point clouds, feature embeddings) to provide immediate visual, spatial, and machine-consumable context to operators and AI agents.
 
 ---
 
@@ -161,7 +170,7 @@ Uli SDK automatically generates **Python** and **Dart-FFI** bindings, enabling r
 
 | OS | Target Device | Development Host (`x86_64`) |
 | :--- | :--- | :--- |
-| **JetPack 7.2** | NVIDIA Jetson Orin Nano/NX, Thor, DGX | Ubuntu 24.04 |
+| **JetPack 7.2** | NVIDIA Jetson Orin Nano/NX, DGX | Ubuntu 24.04 |
 | **JetPack 6.2** | NVIDIA Jetson Orin Nano/NX, AGX | Ubuntu 22.04 |
 | **Ubuntu 22.04 – 24.04** | `x86_64` | Ubuntu 22.04 – 24.04 |
 

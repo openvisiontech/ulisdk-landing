@@ -11,6 +11,7 @@ import {
   Share2,
   Globe,
   Radio,
+  Wifi,
   AlertTriangle,
   Layers,
   Code2
@@ -47,7 +48,7 @@ const coreBenefits = [
   }
 ];
 
-const nineCapabilities = [
+const foundationalCapabilities = [
   {
     num: '01',
     title: 'Dynamic, Self-Configuring Infrastructure',
@@ -58,6 +59,14 @@ const nineCapabilities = [
   },
   {
     num: '02',
+    title: 'Radio-Adaptive Large-Payload Transport',
+    benefit: 'Link-tuned UDP packetization',
+    desc: 'Packetizes and reassembles multi-buffer binary payloads—images, video/audio clips, 3D/AI models, and multi-dimensional tensors—into MTU-safe UDP packages with reassembly windows tuned to link speed (LAN, BR_MESH, MR_MESH, LR_MESH).',
+    icon: <Wifi className="w-5 h-5 text-secondary" />,
+    docLink: 'introduction.md'
+  },
+  {
+    num: '03',
     title: 'Unified Discovery & AI Knowledge Layer',
     benefit: 'Automated AI context grounding',
     desc: 'Discovers assets, capabilities, telemetries, health status, and semantic Markdown context at runtime to build a live Knowledge Graph for LLM reasoning and execution.',
@@ -65,7 +74,7 @@ const nineCapabilities = [
     docLink: 'introduction.md'
   },
   {
-    num: '03',
+    num: '04',
     title: 'Exclusive Asset Control & Handover',
     benefit: 'Conflict-free mission execution',
     desc: 'Enforces single-client exclusive control (Operator, Maintainer, Administrator) over subsystems and agents, with authority-based preemption and seamless control handover.',
@@ -73,7 +82,7 @@ const nineCapabilities = [
     docLink: 'security_safety_reliability.md'
   },
   {
-    num: '04',
+    num: '05',
     title: 'Shared Data & Telemetry Access',
     benefit: 'Tiered multi-client visibility',
     desc: 'Enables concurrent, non-exclusive publish-subscribe access to real-time sensor and telemetry streams filtered across Classified, Controlled, and Unclassified privilege tiers.',
@@ -81,7 +90,7 @@ const nineCapabilities = [
     docLink: 'security_safety_reliability.md'
   },
   {
-    num: '05',
+    num: '06',
     title: 'Shared Digital Resource Access',
     benefit: 'Unified stream & MCP discovery',
     desc: 'Dynamically exposes and shares asset-hosted audio/video streams, web endpoints, and Model Context Protocol (MCP) servers with operators and multimodal AI agents.',
@@ -89,15 +98,15 @@ const nineCapabilities = [
     docLink: 'core_services.md'
   },
   {
-    num: '06',
+    num: '07',
     title: 'CoT-Style Event Broadcasting',
     benefit: 'Rich situational awareness',
-    desc: 'Broadcasts system-wide events structured around Cursor-on-Target (When, Where, What) with embedded images and 3D/AI models for immediate visual and spatial context.',
+    desc: 'Broadcasts system-wide events structured around Cursor-on-Target (When, Where, What) with embedded images, video/audio clips, 3D/AI models, and tensors for immediate visual and spatial context.',
     icon: <Radio className="w-5 h-5 text-secondary" />,
     docLink: 'introduction.md'
   },
   {
-    num: '07',
+    num: '08',
     title: 'Redundant Safety Management',
     benefit: 'No single point of failure',
     desc: 'Combines continuous health monitoring with multi-path emergency (E-Stop) propagation to immediately transition all safety-critical modules into a coordinated safe state.',
@@ -105,7 +114,7 @@ const nineCapabilities = [
     docLink: 'security_safety_reliability.md'
   },
   {
-    num: '08',
+    num: '09',
     title: 'Highly Modular & MOSA Compliant',
     benefit: 'Rapid capability reconfiguration',
     desc: 'Encapsulates every capability into formal state-machine services with standardized interfaces, mandatory Service Register, and Status Reporter observability.',
@@ -113,7 +122,7 @@ const nineCapabilities = [
     docLink: 'core_services.md'
   },
   {
-    num: '09',
+    num: '10',
     title: 'Turnkey ROS & AI Agent Integration',
     benefit: 'Out-of-the-box ecosystem bridge',
     desc: 'Automatically generates Python and Dart-FFI bindings for seamless integration with ROS / ROS 2, NVIDIA Isaac ROS, Physical AI, ReAct/MCP agents, simulations, and Flutter A2UI.',
@@ -186,7 +195,7 @@ const BenefitsSection = () => {
           ))}
         </div>
 
-        {/* Part 2: 9 Foundational Capabilities */}
+        {/* Part 2: Foundational Capabilities */}
         <div id="capabilities" className="scroll-mt-24">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -205,7 +214,7 @@ const BenefitsSection = () => {
           </motion.div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {nineCapabilities.map((cap, idx) => (
+            {foundationalCapabilities.map((cap, idx) => (
               <motion.div
                 key={idx}
                 initial={{ opacity: 0, y: 16 }}
