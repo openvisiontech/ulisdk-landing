@@ -36,12 +36,13 @@ This document contains proprietary information protected by copyright. All right
 | [Pause](#pause)|
 | [Safety](#safety)|
 | [Operating Mode](#operating-mode)|
+| [Agent Discovery](#agent-discovery)|
+| [Agent](#agent)|
 | [Resource Registration](#resource-registration)|
 | [Resource Discovery](#resource-discovery)|
 | [Data Topic Discovery](#data-topic-discovery)|
 | [Data Topic Subscription](#data-topic-subscription)|
-| [Agent Discovery](#agent-discovery)|
-| [Agent](#agent)|
+| [Event Broadcast](#event-broadcast)|
 | [Transform Reporter Discovery](#transform-reporter-discovery)|
 | [Transform Reporter](#transform-reporter)|
 
@@ -291,6 +292,28 @@ The Operating Mode can be set to **Standard Operating**, **Training**, or **Main
 
 ##
 
+<a id="agent-discovery"></a>
+# **Agent Discovery** [⬆️](#function-summary "Function Summary")
+
+Agents within a subsystem are registered with the **Agent Discovery** service, enabling clients to locate available agents. Once identified, clients can query agents for details about their capabilities, configurations, status, and resource requirements.
+
+![Agent Discovery Message Interaction](users_guide/AgentDiscovery.svg "Agent Discovery Message Interaction")
+
+##
+
+<a id="agent"></a>
+# **Agent** [⬆️](#function-summary "Function Summary")
+
+An **Agent** is responsible for carrying out tasks required for a task. Since the Agent inherits functionality from the Management service, clients must have Comp Control and send **GO** messages to transition the Agent service to the **READY** state (see the Life Cycle Management section above).
+
+To execute the task, the Operator Control Unit (OCU) first queries the Agent's capabilities then sends the RUN request. Once the request is granted, the OCU periodically sends **Set Agent Control** messages to manage the progress. After completion, or in the event of a timeout, the Agent sends a **Report Agent Complete** message to the OCU. The OCU can monitor the progress by sending **Query Agent Status** messages.
+
+Agents are registered with the **Agent Registrar** service, making them discoverable through the **Agent Discovery** service.
+
+![Agent Execution Message Interaction](users_guide/AgentExecution.svg "Agent Execution Message Interaction")  
+
+##
+
 <a id="resource-registration"></a>
 # **Resource Registration** [⬆️](#function-summary "Function Summary")
 
@@ -337,25 +360,14 @@ For security reasons, the Session UUID changes periodically. The client must use
 
 ##
 
-<a id="agent-discovery"></a>
-# **Agent Discovery** [⬆️](#function-summary "Function Summary")
+<a id="event-broadcast"></a>
+# **Event Broadcast** [⬆️](#function-summary "Function Summary")
 
-Agents within a subsystem are registered with the **Agent Discovery** service, enabling clients to locate available agents. Once identified, clients can query agents for details about their capabilities, configurations, status, and resource requirements.
+The **Event Broadcaster** service globally broadcasts **Event** messages across the network to the **Event Monitor** service residing in every **Subsystem Manager** component.
 
-![Agent Discovery Message Interaction](users_guide/AgentDiscovery.svg "Agent Discovery Message Interaction")
+Within each subsystem, **Event Subscriber** services register themselves with the **Discovery** service, and the **Event Monitor** service periodically queries the **Discovery** service to maintain the list of active **Event Subscriber** components. Upon receiving a globally broadcast **Event**, each **Event Monitor** service forwards the **Event** (along with any attached binary buffers) to all registered **Event Subscriber** services within its subsystem.
 
-##
-
-<a id="agent"></a>
-# **Agent** [⬆️](#function-summary "Function Summary")
-
-An **Agent** is responsible for carrying out tasks required for a task. Since the Agent inherits functionality from the Management service, clients must have Comp Control and send **GO** messages to transition the Agent service to the **READY** state (see the Life Cycle Management section above).
-
-To execute the task, the Operator Control Unit (OCU) first queries the Agent's capabilities then sends the RUN request. Once the request is granted, the OCU periodically sends **Set Agent Control** messages to manage the progress. After completion, or in the event of a timeout, the Agent sends a **Report Agent Complete** message to the OCU. The OCU can monitor the progress by sending **Query Agent Status** messages.
-
-Agents are registered with the **Agent Registrar** service, making them discoverable through the **Agent Discovery** service.
-
-![Agent Execution Message Interaction](users_guide/AgentExecution.svg "Agent Execution Message Interaction")  
+![Event Broadcast Message Interaction](users_guide/EventBroadcast.svg "Event Broadcast Message Interaction")
 
 ##
 
