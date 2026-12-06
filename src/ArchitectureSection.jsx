@@ -86,7 +86,7 @@ const diagramViews = [
 ];
 
 const platformSpecs = [
-  { os: 'JetPack 7.2', target: 'NVIDIA Jetson Orin Nano/NX, Thor, DGX', host: 'Ubuntu 24.04' },
+  { os: 'JetPack 7.2', target: 'NVIDIA Jetson Orin Nano/NX, Thor', host: 'Ubuntu 24.04' },
   { os: 'JetPack 6.2', target: 'NVIDIA Jetson Orin Nano/NX, AGX', host: 'Ubuntu 22.04' },
   { os: 'Ubuntu 22.04 – 24.04', target: 'x86_64 Systems', host: 'Ubuntu 22.04 – 24.04' }
 ];
@@ -124,11 +124,10 @@ const ArchitectureSection = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer border ${
-                  isActive
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer border ${isActive
                     ? 'bg-primary text-white border-primary shadow-md'
                     : 'bg-gray-50 text-gray-600 border-gray-200 hover:border-secondary/40 hover:text-primary'
-                }`}
+                  }`}
               >
                 <span className={isActive ? 'text-secondary' : 'text-gray-400'}>
                   {tab.icon}
