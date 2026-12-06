@@ -43,8 +43,8 @@ const coreBenefits = [
   {
     badge: 'Zero Vendor Lock-In',
     title: 'Multi-Domain MOSA Interoperability',
-    desc: 'Adheres to the DoD Modular Open Systems Approach (MOSA). Seamlessly connect drones, ground vehicles, robot arms, process tools, controllers, and AI agents with swappable services.',
-    metrics: ['DoD MOSA-compliant interfaces', 'Delivered with source for licensed users'],
+    desc: 'Grounded in proven SAE AS4-C and U.S. Army IOP architectural principles and aligned with DoD MOSA—modernized with swappable services for Cap’n Proto transport, ROS 2 autonomy, and Agentic AI without legacy protocol bloat.',
+    metrics: ['SAE AS4-C & Army IOP heritage', 'DoD MOSA-compliant interfaces'],
     icon: <Boxes className="w-6 h-6 text-secondary" />
   }
 ];
@@ -158,7 +158,7 @@ const BenefitsSection = () => {
             Built to Accelerate Robotics &amp; Physical AI
           </h2>
           <p className="text-gray-600 text-base sm:text-lg leading-relaxed">
-            Uli SDK replaces months of custom networking, serialization, security, and state-machine engineering with a unified, field-proven software backbone.
+            Grounded in battle-tested <strong className="text-primary">SAE AS4-C</strong> and <strong className="text-primary">U.S. Army IOP</strong> architectural principles—and modernized for Physical AI—Uli SDK replaces months of custom networking, serialization, security, and state-machine engineering with a unified software backbone.
           </p>
         </motion.div>
 

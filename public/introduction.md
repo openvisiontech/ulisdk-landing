@@ -14,7 +14,7 @@ This document contains proprietary information protected by copyright. All right
 
 **Uli (Unified Link Interface) SDK** is a comprehensive set of software libraries for implementing a modular, runtime-adaptive software architecture that connects physical robotic assets, operator control units, data viewers, and modern Agentic AI ecosystems.
 
-By providing production-ready libraries for **infrastructure**, **discovery**, **access governance**, **redundant safety**, and **lifecycle reliability**, Uli SDK eliminates the need to build complex, non-differentiating middleware plumbing from scratch. This empowers engineering teams to focus exclusively on their core, value-adding robotics and AI logic—**shortening the development lifecycle**, **reducing project risk**, **accelerating time-to-market**, and **enabling multi-domain interoperability without vendor lock-in**.
+Grounded in the battle-tested unmanned systems architectural principles of **SAE AS4-C** and **U.S. Army Interoperability Profiles (IOP)**—and modernized from the ground up for Physical AI without legacy protocol complexity—Uli SDK provides production-ready libraries for **infrastructure**, **radio-adaptive transport**, **discovery**, **access governance**, **redundant safety**, and **lifecycle reliability**. By eliminating the need to build complex, non-differentiating middleware plumbing from scratch, Uli SDK empowers engineering teams to focus exclusively on their core, value-adding robotics and AI logic—**shortening the development lifecycle**, **reducing project risk**, **accelerating time-to-market**, and **enabling multi-domain interoperability without vendor lock-in**.
 
 ![Multi-domain asset connectivity](introduction/ConnectedAssets.svg "Multi-domain asset connectivity")
 
@@ -33,7 +33,7 @@ Uli SDK connects disparate systems—including **drones**, **autonomous ground v
 7. **Shared Digital Resource Access:** Provides unified discovery and shared access to digital resources published by assets, including **audio**, **video**, **web** endpoints, and **MCP (Model Context Protocol)** servers.
 8. **CoT-Style Event Broadcasting:** Broadcasts system-wide situational events structured around the Cursor-on-Target (CoT) model—**When**, **Where**, and **What**—with support for embedding **images**, **video/audio clips**, **3D/AI models**, and **tensors** directly within events.
 9. **Redundant Safety Management:** Protects operational integrity through redundant health monitoring and multi-path emergency (**E-Stop**) propagation that immediately transitions safety-critical applications into a safe state.
-10. **Highly Modular & MOSA Compliant:** Adheres to the Department of Defense (DoD) **Modular Open Systems Approach (MOSA)**, encapsulating functionality into swappable components and services with standardized interfaces.
+10. **Highly Modular & MOSA Compliant:** Carries forward proven **SAE AS4-C** and **U.S. Army IOP** architectural principles in adherence to the Department of Defense (DoD) **Modular Open Systems Approach (MOSA)**, encapsulating functionality into swappable components and state-machine services with standardized interfaces.
 11. **Easy Integration with ROS & AI Agents:** Automatically generates **Python** and **Dart-FFI** bindings for out-of-the-box integration with **ROS 2**, **AI Agents**, **Simulations**, and **Flutter A2UI**. 
 
 ![Uli SDK Architecture](introduction/Architecture.svg "Uli SDK Architecture")
@@ -70,7 +70,7 @@ Every entity is addressed using a unique tuple `(Subsystem ID, Node ID, Comp ID)
 
 ## **Services**
 
-A **Service** is the fundamental building block of functionality in the Uli SDK. Each service is formally defined by its input/output messages, internal events, governing state machine, and configurable parameters. Related services are packaged together into a **Component**.
+Carrying forward the hierarchical discipline and formal state-machine rigor of **SAE AS4-C** and **U.S. Army IOP**, a **Service** is the fundamental building block of functionality in the Uli SDK. Each service is formally defined by its input/output messages, internal events, governing state machine, and configurable parameters. Related services are packaged together into a **Component**.
 
 ![Services](introduction/Services.svg "Services")
 
