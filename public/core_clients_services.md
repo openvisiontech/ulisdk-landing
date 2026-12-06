@@ -1049,6 +1049,7 @@ Inherit from: none
 | 2    | H:0x00000001 L:0x00000155 | Confirm Agent             |
 | 3    | H:0x00000001 L:0x00000157 | Report Agent Status       |
 | 4    | H:0x00000001 L:0x00000159 | Report Agent Complete     |
+| 5    | H:0x00000001 L:0x00000164 | Event                     |
 
 ### **Outgoing Message Set**
 

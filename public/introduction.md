@@ -22,18 +22,19 @@ By providing production-ready libraries for **infrastructure**, **discovery**, *
 
 ## **Core Capabilities & Architectural Pillars**
 
-Uli SDK connects disparate systems—including **drones**, **autonomous ground vehicles**, **robot arms**, **process tools**, **controllers**, **AI agents**, and **data viewers/loggers**—through ten foundational capabilities:
+Uli SDK connects disparate systems—including **drones**, **autonomous ground vehicles**, **robot arms**, **process tools**, **controllers**, **AI agents**, and **data viewers/loggers**—through eleven foundational capabilities:
 
 1. **Dynamic, Self-Configuring Infrastructure:** Connects robotic assets at runtime without static IP configuration through automatic identifier allocation and self-learning message routing.
 2. **Radio-Adaptive Large-Payload Transport:** Packetizes and reassembles multi-buffer binary payloads—including **images**, **video/audio clips**, **3D/AI models**, and **multi-dimensional tensors**—into MTU-safe UDP packages, with configurable reassembly windows tuned to link speed (`LAN`, `BR_MESH`, `MR_MESH`, `LR_MESH`).
 3. **Unified Discovery & AI Knowledge Layer:** Provides unified interfaces to discover robotic assets, their functional capabilities, telemetries, health status, and semantic context—building a live **Knowledge Layer** for AI agents to manipulate assets, access asset resources, and view published data.
 4. **Exclusive Asset Control & Handover:** Enforces single-client exclusive control over subsystems and agents to execute missions safely, while supporting authority-based preemption and seamless **control handover** between operators or AI agents.
-5. **Shared Data & Telemetry Access:** Enables concurrent, non-exclusive publish-subscribe access to real-time telemetry and data streams published by assets across tiered privilege levels (`Classified`, `Controlled`, `Unclassified`).
-6. **Shared Digital Resource Access:** Provides unified discovery and shared access to digital resources published by assets, including **audio**, **video**, **web** endpoints, and **MCP (Model Context Protocol)** servers.
-7. **CoT-Style Event Broadcasting:** Broadcasts system-wide situational events structured around the Cursor-on-Target (CoT) model—**When**, **Where**, and **What**—with support for embedding **images**, **video/audio clips**, **3D/AI models**, and **tensors** directly within events.
-8. **Redundant Safety Management:** Protects operational integrity through redundant health monitoring and multi-path emergency (**E-Stop**) propagation that immediately transitions safety-critical applications into a safe state.
-9. **Highly Modular & MOSA Compliant:** Adheres to the Department of Defense (DoD) **Modular Open Systems Approach (MOSA)**, encapsulating functionality into swappable components and services with standardized interfaces.
-10. **Easy Integration with ROS & AI Agents:** Automatically generates **Python** and **Dart-FFI** bindings for out-of-the-box integration with **ROS / ROS 2**, **Physical AI**, **LLM / ReAct Agents**, **MCP**, **Simulations**, and **Flutter A2UI** interfaces.
+5. **Behavior Tree & Task-Planning Mission Control:** Interfaces Uli SDK **Agents** directly with **Behavior Tree** and task-planning frameworks—including **Nav2**, **Aerostack2**, and **MoveIt Pro / MoveIt 2**—with built-in support for **`Pause`**, **`Resume`**, and **`Cancel`** commands for runtime mission control.
+6. **Shared Data & Telemetry Access:** Enables concurrent, non-exclusive publish-subscribe access to real-time telemetry and data streams published by assets across tiered privilege levels (`Classified`, `Controlled`, `Unclassified`).
+7. **Shared Digital Resource Access:** Provides unified discovery and shared access to digital resources published by assets, including **audio**, **video**, **web** endpoints, and **MCP (Model Context Protocol)** servers.
+8. **CoT-Style Event Broadcasting:** Broadcasts system-wide situational events structured around the Cursor-on-Target (CoT) model—**When**, **Where**, and **What**—with support for embedding **images**, **video/audio clips**, **3D/AI models**, and **tensors** directly within events.
+9. **Redundant Safety Management:** Protects operational integrity through redundant health monitoring and multi-path emergency (**E-Stop**) propagation that immediately transitions safety-critical applications into a safe state.
+10. **Highly Modular & MOSA Compliant:** Adheres to the Department of Defense (DoD) **Modular Open Systems Approach (MOSA)**, encapsulating functionality into swappable components and services with standardized interfaces.
+11. **Easy Integration with ROS & AI Agents:** Automatically generates **Python** and **Dart-FFI** bindings for out-of-the-box integration with **ROS 2**, **AI Agents**, **Simulations**, and **Flutter A2UI**. 
 
 ![Uli SDK Architecture](introduction/Architecture.svg "Uli SDK Architecture")
 
@@ -170,7 +171,7 @@ Uli SDK automatically generates **Python** and **Dart-FFI** bindings, enabling r
 
 | OS | Target Device | Development Host (`x86_64`) |
 | :--- | :--- | :--- |
-| **JetPack 7.2** | NVIDIA Jetson Orin Nano/NX, Thor | Ubuntu 24.04 |
+| **JetPack 7.2** | NVIDIA Jetson Orin Nano/NX, DGX | Ubuntu 24.04 |
 | **JetPack 6.2** | NVIDIA Jetson Orin Nano/NX, AGX | Ubuntu 22.04 |
 | **Ubuntu 22.04 – 24.04** | `x86_64` | Ubuntu 22.04 – 24.04 |
 

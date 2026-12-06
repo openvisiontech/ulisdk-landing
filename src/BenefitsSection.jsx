@@ -8,6 +8,7 @@ import {
   Network,
   BrainCircuit,
   UserCheck,
+  GitBranch,
   Share2,
   Globe,
   Radio,
@@ -83,6 +84,14 @@ const foundationalCapabilities = [
   },
   {
     num: '05',
+    title: 'Behavior Tree & Task-Planning Mission Control',
+    benefit: 'Runtime Pause, Resume & Cancel',
+    desc: 'Interfaces Uli SDK Agents directly with Behavior Tree and task-planning frameworks—including Nav2, Aerostack2, and MoveIt Pro / MoveIt 2—with built-in Pause, Resume, and Cancel commands for runtime mission control.',
+    icon: <GitBranch className="w-5 h-5 text-secondary" />,
+    docLink: 'introduction.md'
+  },
+  {
+    num: '06',
     title: 'Shared Data & Telemetry Access',
     benefit: 'Tiered multi-client visibility',
     desc: 'Enables concurrent, non-exclusive publish-subscribe access to real-time sensor and telemetry streams filtered across Classified, Controlled, and Unclassified privilege tiers.',
@@ -90,7 +99,7 @@ const foundationalCapabilities = [
     docLink: 'security_safety_reliability.md'
   },
   {
-    num: '06',
+    num: '07',
     title: 'Shared Digital Resource Access',
     benefit: 'Unified stream & MCP discovery',
     desc: 'Dynamically exposes and shares asset-hosted audio/video streams, web endpoints, and Model Context Protocol (MCP) servers with operators and multimodal AI agents.',
@@ -98,7 +107,7 @@ const foundationalCapabilities = [
     docLink: 'core_services.md'
   },
   {
-    num: '07',
+    num: '08',
     title: 'CoT-Style Event Broadcasting',
     benefit: 'Rich situational awareness',
     desc: 'Broadcasts system-wide events structured around Cursor-on-Target (When, Where, What) with embedded images, video/audio clips, 3D/AI models, and tensors for immediate visual and spatial context.',
@@ -106,7 +115,7 @@ const foundationalCapabilities = [
     docLink: 'introduction.md'
   },
   {
-    num: '08',
+    num: '09',
     title: 'Redundant Safety Management',
     benefit: 'No single point of failure',
     desc: 'Combines continuous health monitoring with multi-path emergency (E-Stop) propagation to immediately transition all safety-critical modules into a coordinated safe state.',
@@ -114,7 +123,7 @@ const foundationalCapabilities = [
     docLink: 'security_safety_reliability.md'
   },
   {
-    num: '09',
+    num: '10',
     title: 'Highly Modular & MOSA Compliant',
     benefit: 'Rapid capability reconfiguration',
     desc: 'Encapsulates every capability into formal state-machine services with standardized interfaces, mandatory Service Register, and Status Reporter observability.',
@@ -122,7 +131,7 @@ const foundationalCapabilities = [
     docLink: 'core_services.md'
   },
   {
-    num: '10',
+    num: '11',
     title: 'Turnkey ROS & AI Agent Integration',
     benefit: 'Out-of-the-box ecosystem bridge',
     desc: 'Automatically generates Python and Dart-FFI bindings for seamless integration with ROS / ROS 2, NVIDIA Isaac ROS, Physical AI, ReAct/MCP agents, simulations, and Flutter A2UI.',
