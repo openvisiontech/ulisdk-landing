@@ -109,7 +109,7 @@ const Hero = ({ onOpenDoc }) => {
             animate={{ opacity: 1, y: 0 }}
             className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-secondary/15 border border-secondary/30 text-secondary text-xs font-mono font-semibold mb-6 tracking-wider uppercase"
           >
-            <Zap size={14} /> Unified Link Interface (Uli) SDK
+            <Zap size={14} /> SAE AS4-C &amp; U.S. Army IOP Principles &bull; DoD MOSA &bull; Agentic AI Ready
           </motion.div>
 
           <motion.h1
@@ -118,9 +118,11 @@ const Hero = ({ onOpenDoc }) => {
             transition={{ delay: 0.08 }}
             className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-white mb-6 tracking-tight leading-tight"
           >
-            One Dynamic Network.
+            The Next-Generation Common Controller Backbone.
             <br />
-            <span className="text-secondary">Every Asset Connected, Commandable &amp; Intelligent.</span>
+            <span className="text-secondary">
+              Grounded in SAE AS4-C &amp; Army IOP. Extended for Agentic AI.
+            </span>
           </motion.h1>
 
           <motion.p
@@ -129,7 +131,7 @@ const Hero = ({ onOpenDoc }) => {
             transition={{ delay: 0.16 }}
             className="text-base sm:text-lg md:text-xl text-gray-300 max-w-3xl mx-auto mb-10 leading-relaxed"
           >
-            When physical assets are built with Uli SDK, drones, ground vehicles, robot arms, process tools, operator controllers, and AI agents unite on a self-configuring infrastructure—enabling <strong className="text-white">one controller to operate any asset</strong>, <strong className="text-white">seamless human-to-AI control handover</strong>, and <strong className="text-white">real-time intelligence sharing across domains</strong>.
+            Built to answer the U.S. Army and multi-domain Common Controller challenge, Uli SDK unites drones, ground vehicles, robot arms, sensors, operator units, and AI agents on a self-configuring, radio-adaptive network—combining <strong className="text-white">universal 1-to-N asset control</strong>, <strong className="text-white">mission coordination</strong>, <strong className="text-white">real-time telemetry visualization</strong>, <strong className="text-white">live AI Knowledge Graphs</strong>, and <strong className="text-white">seamless Human ↔ AI handover</strong> without legacy protocol bloat.
           </motion.p>
 
           {/* CTAs */}
