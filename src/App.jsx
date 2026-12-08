@@ -131,7 +131,7 @@ const Hero = ({ onOpenDoc }) => {
             transition={{ delay: 0.16 }}
             className="text-base sm:text-lg md:text-xl text-gray-300 max-w-3xl mx-auto mb-10 leading-relaxed"
           >
-            Built to answer the U.S. Army and multi-domain Common Controller challenge, Uli SDK unites drones, ground vehicles, robot arms, sensors, operator units, and AI agents on a self-configuring, radio-adaptive network—combining <strong className="text-white">universal 1-to-N asset control</strong>, <strong className="text-white">mission coordination</strong>, <strong className="text-white">real-time telemetry visualization</strong>, <strong className="text-white">live AI Knowledge Graphs</strong>, and <strong className="text-white">seamless Human ↔ AI handover</strong> without legacy protocol bloat.
+            Built to answer the U.S. Army and multi-domain Common Controller challenge, Uli SDK unites drones, ground vehicles, robot arms, sensors, operator units, and AI agents on a self-configuring, radio-adaptive network—combining <strong className="text-white">1-to-N asset control</strong>, <strong className="text-white">mission coordination</strong>, <strong className="text-white">real-time telemetry</strong>, <strong className="text-white">CoT event broadcast</strong>, <strong className="text-white">live AI Knowledge Graphs</strong>, and <strong className="text-white">seamless Human ↔ AI handover</strong> without legacy protocol bloat.
           </motion.p>
 
           {/* CTAs */}
