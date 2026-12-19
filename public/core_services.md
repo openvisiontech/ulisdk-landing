@@ -1657,45 +1657,11 @@ Inherit from: none
      
    example: set the data topic to register  
      
-   url:  
+   url: 
      
    “data://any/core.DataTopic?location=datatopiclist”  
      
    encoded ptree: DataTopicRecList\_t
-
-2) Publish data in proto format encoded as ptree  
-     
-   scheme=proto  
-   location=\<topic uri\>  
-     
-   example: publish uli\_kaya.motor\_state in proto format  
-     
-   url:  
-     
-   “proto://ayn/core.DataTopic?location=uli\_kaya.motor\_state”  
-     
-   encoded ptree: protos/ros1.joint\_state
-
-3) Publish data in json format  
-     
-   scheme=json  
-   location=\<topic uri\>  
-     
-   example: publish uli\_kaya.drive\_cmd in json format  
-     
-   url:  
-     
-   “json://any/core.DataTopic?location=uli\_kaya.drive\_cmd”  
-     
-   encoded topic json string:
-
-## 
-
-	{  
-	AcqTime: 12345.67,  
-	Schema: “ros1.twist”,  
-	Data: {json object}  
-	}
 
 ##
 
